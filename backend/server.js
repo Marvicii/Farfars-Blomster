@@ -4,8 +4,10 @@ import express from "express";
 import cors from "cors";
 import cookieParser from 'cookie-parser';
 import path from 'path';
+
+import productsController from './api/productsController.js';
 import { fileURLToPath } from 'url';
-import { Client } from 'pg';
+import { connectToDatabase } from './db/connect.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -21,14 +23,13 @@ app.use(cors({
 }));
 app.use(express.json());
 
+app.use("/api/products", productsController);
+
 // Example: app.use("/api/products", productsController);
 
 async function startServer() {
     try {
-        const client = new Client(); // uses .env automatically
-        await client.connect();
-        console.log('Connected to PostgreSQL');
-
+        await connectToDatabase();
         app.listen(Port, () => {
             console.log(`Server running on port ${Port}`);
         });
