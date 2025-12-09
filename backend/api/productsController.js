@@ -1,14 +1,14 @@
 import express from "express";
-import { pool } from "../db/connect.js";
+import { AppDataSource } from "../db/typeorm.js";
 
 const router = express.Router();
 
 // Get all products
 router.get("/", async (req, res) => {
     try {
-        const result = await pool.query("SELECT * FROM products");
-        console.log(`Fetched ${result.rows.length} products`);
-        res.json(result.rows);
+        const products = await AppDataSource.getRepository("Product").find();
+        console.log(`Fetched ${products.length} products`);
+        res.json(products);
     } catch (err) {
         console.error("Error fetching products:", err.message);
         console.error("Full error:", err);
@@ -19,11 +19,11 @@ router.get("/", async (req, res) => {
 // Get product by ID
 router.get("/:id", async (req, res) => {
     try {
-        const result = await pool.query("SELECT * FROM products WHERE id = $1", [req.params.id]);
-        if (result.rows.length === 0) {
+        const product = await AppDataSource.getRepository("Product").findOneBy({ id: parseInt(req.params.id) });
+        if (!product) {
             return res.status(404).json({ error: "Product not found" });
         }
-        res.json(result.rows[0]);
+        res.json(product);
     } catch (err) {
         res.status(500).json({ error: "Failed to fetch product" });
     }
@@ -33,11 +33,15 @@ router.get("/:id", async (req, res) => {
 router.post("/", async (req, res) => {
     try {
         const { name, description, max_price, min_price, added_product } = req.body;
-        const result = await pool.query(
-            "INSERT INTO products (name, description, max_price, min_price, added_product) VALUES ($1, $2, $3, $4, $5) RETURNING *",
-            [name, description, max_price, min_price, added_product || []]
-        );
-        res.status(201).json(result.rows[0]);
+        const product = AppDataSource.getRepository("Product").create({
+            name,
+            description,
+            max_price,
+            min_price,
+            added_product: added_product || []
+        });
+        const saved = await AppDataSource.getRepository("Product").save(product);
+        res.status(201).json(saved);
     } catch (err) {
         res.status(500).json({ error: "Failed to create product" });
     }
@@ -47,11 +51,12 @@ router.post("/", async (req, res) => {
 router.put("/:id", async (req, res) => {
     try {
         const { name, description, max_price, min_price, added_product } = req.body;
-        const result = await pool.query(
-            "UPDATE products SET name = $1, description = $2, max_price = $3, min_price = $4, added_product = $5 WHERE id = $6 RETURNING *",
-            [name, description, max_price, min_price, added_product, req.params.id]
+        await AppDataSource.getRepository("Product").update(
+            { id: parseInt(req.params.id) },
+            { name, description, max_price, min_price, added_product }
         );
-        res.json(result.rows[0]);
+        const product = await AppDataSource.getRepository("Product").findOneBy({ id: parseInt(req.params.id) });
+        res.json(product);
     } catch (err) {
         res.status(500).json({ error: "Failed to update product" });
     }
@@ -60,7 +65,7 @@ router.put("/:id", async (req, res) => {
 // Delete a product by ID
 router.delete("/:id", async (req, res) => {
     try {
-        await pool.query("DELETE FROM products WHERE id = $1", [req.params.id]);
+        await AppDataSource.getRepository("Product").delete({ id: parseInt(req.params.id) });
         res.json({ message: "Product deleted" });
     } catch (err) {
         res.status(500).json({ error: "Failed to delete product" });

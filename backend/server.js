@@ -4,15 +4,16 @@ import express from "express";
 import cors from "cors";
 import cookieParser from 'cookie-parser';
 import path from 'path';
+import "reflect-metadata";
 
 import productsController from './api/productsController.js';
 import { fileURLToPath } from 'url';
-import { connectToDatabase } from './db/connect.js';
+import { initializeDatabase } from './db/typeorm.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const Port = process.env.PORT || 5038;
-const origin = process.env.CORS_ORIGIN || 'http://localhost:5173';
+const origin = process.env.CORS_ORIGIN;
 
 app.use(cookieParser());
 app.use(cors({
@@ -29,7 +30,7 @@ app.use("/api/products", productsController);
 
 async function startServer() {
     try {
-        await connectToDatabase();
+        await initializeDatabase();
         app.listen(Port, () => {
             console.log(`Server running on port ${Port}`);
         });
