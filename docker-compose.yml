@@ -1,0 +1,73 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: farfars_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: NewPassword123!
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - farfars_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: farfars_backend
+    environment:
+      NODE_ENV: development
+      PORT: 5038
+      PGHOST: db
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: NewPassword123!
+      PGDATABASE: postgres
+      CORS_ORIGIN: http://localhost:3000
+      DATABASE_URL: postgresql://postgres:NewPassword123!@db:5432/postgres
+    ports:
+      - "5038:5038"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - farfars_network
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    command: npm run dev
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: farfars_frontend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:5038
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - farfars_network
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    command: npm run dev
+
+volumes:
+  postgres_data:
+
+networks:
+  farfars_network:
+    driver: bridge

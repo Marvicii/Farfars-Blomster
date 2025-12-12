@@ -4,4 +4,25 @@ export const logo = {
     logo_fontsize: "1.5rem",
     logo_outtercolor: "#006B31",
     logo_innercolor: "#00AF50",
+    logo_textcolor: "#EEEEEE",
+}
+
+export const headerFooter = {
+    bg_color_1: "#BCE9D1",
+    bg_color_2: "#AEE5C8",
+    bg_color_3: "#9FDDBC",
+    bg_color_4: "#91D4B0",
+    bg_color_5: "#8AD5AD",
+}
+
+export const text = {
+    textColors: "#101010",
+    breadtext: "1rem",
+    headingtext: "1.25rem",
+    subheadingtext: "1.125rem",
+}
+
+export const interactable = {
+    btn_main:"#D18CFA",
+    btn_hover: "#7B52B5"
 }
