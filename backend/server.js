@@ -7,6 +7,7 @@ import path from 'path';
 import "reflect-metadata";
 
 import productsController from './api/productsController.js';
+import facebookHandler from './api/facebookHandler.js';
 import { fileURLToPath } from 'url';
 import { initializeDatabase } from './db/typeorm.js';
 
@@ -25,6 +26,7 @@ app.use(cors({
 app.use(express.json());
 
 app.use("/api/products", productsController);
+app.use("/api/facebook", facebookHandler);
 
 // Example: app.use("/api/products", productsController);
 

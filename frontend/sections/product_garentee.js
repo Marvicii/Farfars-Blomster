@@ -1,0 +1,104 @@
+import { decorationColors, backgroundColors, text } from "../styles/variables";
+
+export default function Garentee() {
+  const guaranteeItems = [
+    {
+      id: 1,
+      title: "Fri levering",
+      description:
+        "Vi levere buketter, blomster, ect gratis inden for hele Ringsted kommune.",
+      icon: "local_shipping",
+    },
+    {
+      id: 2,
+      title: "Produkt garenti",
+      description:
+        "skulle vi have udsolgt at et produkt, bliver det erstattet med noget ligende, men altid med en værdi, større end det der blev bestilt.",
+      icon: "local_florist",
+    },
+    {
+      id: 3,
+      title: "Friske blomster",
+      description:
+        "Vores blomster fra Holland bliver leveret til os i hast, hvilket gør vi altid har friske blomster at give.",
+      icon: "potted_plant",
+    },
+  ];
+
+  return (
+    <>
+      <section id='product_garentee'>
+        <svg
+          id='garentee_decoration'
+          width='1440'
+          height='377'
+          viewBox='0 0 1440 377'
+          fill='none'
+          xmlns='http://www.w3.org/2000/svg'
+        >
+          <path
+            d='M-31.0558 221.502C782.5 427 681.094 -20.8725 1459.5 118.5'
+            stroke={`${decorationColors.LightSecDecoration}`}
+            stroke-opacity='0.79'
+            stroke-width='5'
+          />
+          <path
+            d='M-54.94 234.708C570 619 1244.5 59.5 1454.5 295.001'
+            stroke={`${decorationColors.LightSecDecoration}`}
+            stroke-opacity='0.79'
+            stroke-width='5'
+          />
+          <path
+            d='M-74.5 187C729.5 219.5 568.5 -175.5 1459.5 -39'
+            stroke={`${decorationColors.LightSecDecoration}`}
+            stroke-opacity='0.79'
+            stroke-width='5'
+          />
+        </svg>
+        {guaranteeItems.map((item) => (
+          <div key={item.id} className='guarantee_point'>
+            <span className='material-symbols-outlined'>{item.icon}</span>
+            <h3>{item.title}</h3>
+            <p>{item.description}</p>
+          </div>
+        ))}
+      </section>
+
+      <style jsx>{`
+        #product_garentee {
+          background-color: ${backgroundColors.LightBackground};
+          padding: 2rem;
+          display: flex;
+          justify-content: space-around;
+          align-items: center;
+          text-align: center;
+          flex-wrap: nowrap;
+          gap: 2rem;
+          height: fit-content;
+          width: 100%;
+          flex-direction: row;
+          overflow: hidden;
+          position: relative;
+        }
+        #garentee_decoration {
+          position: absolute;
+          z-index: 0;
+          left: 0;
+          top: 0;
+          transform: translateY(-25%);
+        }
+        .guarantee_point {
+          width: 25vw;
+          z-index: 1;
+        }
+        h3 {
+          font-size: ${text.subheadingtext};
+        }
+        .material-symbols-outlined {
+          font-size: 5rem;
+          color: ${decorationColors.DarkDecoration};
+        }
+      `}</style>
+    </>
+  );
+}

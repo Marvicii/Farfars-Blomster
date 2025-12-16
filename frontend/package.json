@@ -5,11 +5,19 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test": "jest",
+    "test:integration": "jest --config jest.integration.config.js",
+    "test:all": "npm test && npm run test:integration"
   },
   "dependencies": {
-    "next": "latest",
+    "next": "^16.0.10",
     "react": "latest",
     "react-dom": "latest"
+  },
+  "devDependencies": {
+    "@babel/preset-react": "^7.28.5",
+    "@types/jest": "^30.0.0",
+    "jest": "^30.2.0"
   }
 }

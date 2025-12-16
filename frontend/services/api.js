@@ -1,58 +1,70 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5038';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5038";
 
 // Generic fetch wrapper with error handling
 async function apiFetch(endpoint, options = {}) {
-    const url = `${API_BASE_URL}${endpoint}`;
-    
-    try {
-        const response = await fetch(url, {
-            headers: {
-                'Content-Type': 'application/json',
-                ...options.headers,
-            },
-            credentials: 'include',
-            ...options,
-        });
+  const url = `${API_BASE_URL}${endpoint}`;
 
-        if (!response.ok) {
-            throw new Error(`API Error: ${response.status} ${response.statusText}`);
-        }
+  try {
+    const response = await fetch(url, {
+      headers: {
+        "Content-Type": "application/json",
+        ...options.headers,
+      },
+      credentials: "include",
+      ...options,
+    });
 
-        return await response.json();
-    } catch (error) {
-        if (error.message === 'Failed to fetch') {
-            throw new Error('Unable to connect to backend server. Make sure it is running on ' + API_BASE_URL);
-        }
-        console.error(`API request failed: ${endpoint}`, error);
-        throw error;
+    if (!response.ok) {
+      throw new Error(`API Error: ${response.status} ${response.statusText}`);
     }
+
+    return await response.json();
+  } catch (error) {
+    if (error.message === "Failed to fetch") {
+      throw new Error(
+        "Unable to connect to backend server. Make sure it is running on " +
+          API_BASE_URL
+      );
+    }
+    console.error(`API request failed: ${endpoint}`, error);
+    throw error;
+  }
 }
 
 // Products API
 export const productsAPI = {
-    // Get all products
-    getAll: () => apiFetch('/api/products'),
+  // Get all products
+  getAll: () => apiFetch("/api/products"),
 
-    // Get single product by ID
-    getById: (id) => apiFetch(`/api/products/${id}`),
+  // Get single product by ID
+  getById: (id) => apiFetch(`/api/products/${id}`),
 
-    // Create new product
-    create: (productData) => apiFetch('/api/products', {
-        method: 'POST',
-        body: JSON.stringify(productData),
+  // Create new product
+  create: (productData) =>
+    apiFetch("/api/products", {
+      method: "POST",
+      body: JSON.stringify(productData),
     }),
 
-    // Update product
-    update: (id, productData) => apiFetch(`/api/products/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify(productData),
+  // Update product
+  update: (id, productData) =>
+    apiFetch(`/api/products/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(productData),
     }),
 
-    // Delete product
-    delete: (id) => apiFetch(`/api/products/${id}`, {
-        method: 'DELETE',
+  // Delete product
+  delete: (id) =>
+    apiFetch(`/api/products/${id}`, {
+      method: "DELETE",
     }),
 };
+
+// Facebook API placeholder
+/*export const facebookAPI = {
+  getPosts: (limit = 10) => apiFetch(`/api/facebook/posts?limit=${limit}`),
+  health: () => apiFetch("/api/facebook/health"),
+};*/
 
 // Export the base URL if needed elsewhere
 export { API_BASE_URL };
