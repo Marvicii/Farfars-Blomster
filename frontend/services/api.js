@@ -60,11 +60,11 @@ export const productsAPI = {
     }),
 };
 
-// Facebook API placeholder
-/*export const facebookAPI = {
-  getPosts: (limit = 10) => apiFetch(`/api/facebook/posts?limit=${limit}`),
-  health: () => apiFetch("/api/facebook/health"),
-};*/
+// Store Information API
+export const storeInformationAPI = {
+  // Get store contact + opening hours
+  get: () => apiFetch(`/api/store-information/basic`),
+};
 
 // Export the base URL if needed elsewhere
 export { API_BASE_URL };

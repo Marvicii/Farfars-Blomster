@@ -1,4 +1,4 @@
-import { logo, headerFooter } from "../styles/variables";
+import { logo, headerFooter } from "../assets/styles/variables";
 import Link from "next/link";
 
 export default function Footer() {

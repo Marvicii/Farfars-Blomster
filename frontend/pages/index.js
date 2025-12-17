@@ -1,7 +1,7 @@
 import { useMemo } from "react";
-import React from "react";
 import Button from "../compontents/button";
 import Garentee from "../sections/product_garentee";
+import StoreInformation from "../sections/store_information";
 
 export default function Home() {
   const years = useMemo(() => new Date().getFullYear() - 2011, []);
@@ -28,6 +28,7 @@ export default function Home() {
       </section>
 
       <Garentee />
+      <StoreInformation />
     </>
   );
 }

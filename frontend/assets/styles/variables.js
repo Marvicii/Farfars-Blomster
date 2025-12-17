@@ -28,6 +28,7 @@ export const interactable = {
 };
 
 export const backgroundColors = {
+  whiteBackground: "#E4F5EC",
   LightBackground: "#DAF5E7",
   MidBackground: "#BCE9D1",
 };

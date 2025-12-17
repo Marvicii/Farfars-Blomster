@@ -1,4 +1,8 @@
-import { decorationColors, backgroundColors, text } from "../styles/variables";
+import {
+  decorationColors,
+  backgroundColors,
+  text,
+} from "../assets/styles/variables";
 
 export default function Garentee() {
   const guaranteeItems = [
@@ -55,6 +59,33 @@ export default function Garentee() {
             stroke-width='5'
           />
         </svg>
+        <svg
+          id='garentee_decoration_mobile'
+          width='829'
+          height='1539'
+          viewBox='0 0 829 1539'
+          fill='none'
+          xmlns='http://www.w3.org/2000/svg'
+        >
+          <path
+            d='M367.73 43.5452C162.232 857.101 610.104 755.695 470.731 1534.1'
+            stroke={`${decorationColors.LightSecDecoration}`}
+            stroke-opacity='0.79'
+            stroke-width='5'
+          />
+          <path
+            d='M354.524 19.6608C-29.7688 644.601 529.731 1319.1 294.231 1529.1'
+            stroke={`${decorationColors.LightSecDecoration}`}
+            stroke-opacity='0.79'
+            stroke-width='5'
+          />
+          <path
+            d='M402.231 0.100983C369.732 804.101 764.732 643.101 628.232 1534.1'
+            stroke={`${decorationColors.LightSecDecoration}`}
+            stroke-opacity='0.79'
+            stroke-width='5'
+          />
+        </svg>
         {guaranteeItems.map((item) => (
           <div key={item.id} className='guarantee_point'>
             <span className='material-symbols-outlined'>{item.icon}</span>
@@ -87,6 +118,13 @@ export default function Garentee() {
           top: 0;
           transform: translateY(-25%);
         }
+        #garentee_decoration_mobile {
+          display: none;
+          position: absolute;
+          z-index: 0;
+          right: 0;
+          top: 0;
+        }
         .guarantee_point {
           width: 25vw;
           z-index: 1;
@@ -97,6 +135,38 @@ export default function Garentee() {
         .material-symbols-outlined {
           font-size: 5rem;
           color: ${decorationColors.DarkDecoration};
+        }
+
+        /* Tablet: min-width 641px and max-width 1007px */
+        @media (min-width: 641px) and (max-width: 1007px) {
+          .guarantee_point {
+            width: 28vw;
+          }
+          #garentee_decoration {
+            transform: translateY(-15%);
+          }
+        }
+
+        /* Mobile: max-width 640px */
+        @media (max-width: 640px) {
+          #product_garentee {
+            flex-direction: column;
+          }
+          #garentee_decoration {
+            display: none;
+          }
+          #garentee_decoration_mobile {
+            display: block;
+            right: 0;
+            width: auto;
+            margin: auto;
+            height: 105%;
+            transform: scale(1.25) translateY(-5%);
+            top: 0;
+          }
+          .guarantee_point {
+            width: 50vw;
+          }
         }
       `}</style>
     </>

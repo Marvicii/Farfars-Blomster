@@ -1,5 +1,10 @@
 import { useState, useEffect } from "react";
-import { logo, headerFooter, interactable, text } from "../styles/variables.js";
+import {
+  logo,
+  headerFooter,
+  interactable,
+  text,
+} from "../assets/styles/variables.js";
 import Link from "next/link";
 
 export default function Header() {

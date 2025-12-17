@@ -1,5 +1,5 @@
 import Head from "next/head";
-import "../styles/globals.css";
+import "../assets/styles/globals.css";
 import Header from "../compontents/header";
 import Footer from "../compontents/footer";
 

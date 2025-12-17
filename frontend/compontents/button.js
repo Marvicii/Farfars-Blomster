@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { interactable, text } from "../styles/variables";
+import { interactable, text } from "../assets/styles/variables";
 
 export default function Button({ href, btnText, ...props }) {
   return (
