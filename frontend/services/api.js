@@ -63,7 +63,11 @@ export const productsAPI = {
 // Store Information API
 export const storeInformationAPI = {
   // Get store contact + opening hours
-  get: () => apiFetch(`/api/store-information/basic`),
+  getOpeningAndContact: () =>
+    apiFetch(`/api/store-information/contact-and-opening-hours`),
+
+  // Get basic store information
+  getBasic: () => apiFetch(`/api/store-information/basic`),
 };
 
 // Export the base URL if needed elsewhere

@@ -4,11 +4,14 @@ import {
   headerFooter,
   interactable,
   text,
+  decorationColors,
 } from "../assets/styles/variables.js";
 import Link from "next/link";
+import { useRouter } from "next/router";
 
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const router = useRouter();
 
   const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
 
@@ -72,18 +75,30 @@ export default function Header() {
             transform: isMenuOpen ? "translateY(0)" : "translateY(-100%)",
           }}
         >
-          <Link href='/vores_udvalg'>
+          <Link
+            href='/vores_udvalg'
+            className={router.pathname === "/vores_udvalg" ? "active" : ""}
+          >
             Vores Udvalg <hr />
           </Link>
-          <Link href='/om_os'>
+          <Link
+            href='/om_os'
+            className={router.pathname === "/om_os" ? "active" : ""}
+          >
             Om os
             <hr />
           </Link>
-          <Link href='/kontakt'>
+          <Link
+            href='/kontakt'
+            className={router.pathname === "/kontakt" ? "active" : ""}
+          >
             Kontakt
             <hr />
           </Link>
-          <Link href='/kurv'>
+          <Link
+            href='/kurv'
+            className={router.pathname === "/kurv" ? "active" : ""}
+          >
             <svg
               xmlns='http://www.w3.org/2000/svg'
               height='24px'
@@ -224,17 +239,22 @@ export default function Header() {
             color: ${text.textColors};
             transition: all 0.3s ease-in-out;
           }
+          nav a.active {
+            color: ${decorationColors.DarkDecoration};
+            cursor: default;
+            text-shadow: 0 0 0.2rem rgba(0, 0, 0, 0.3) inset;
+          }
           nav a hr {
             border: transparent 0.1rem solid;
             width: 0;
             margin: 0 auto;
             transition: all 0.3s ease-in-out;
           }
-          nav a:hover {
+          nav a:hover:not(.active) {
             color: ${interactable.btn_hover};
             transform: scale(1.1);
           }
-          nav a:hover hr {
+          nav a:hover:not(.active) hr {
             border-color: ${interactable.btn_hover};
             width: 100%;
           }
@@ -245,7 +265,12 @@ export default function Header() {
             margin: auto;
             transition: all 0.3s ease-in-out;
           }
-          nav a:hover svg {
+          nav a.active svg {
+            color: ${decorationColors.DarkDecoration};
+            cursor: default;
+            text-shadow: 0 0 0.2rem rgba(0, 0, 0, 0.3) inset;
+          }
+          nav a:hover:not(.active) svg {
             fill: ${interactable.btn_hover};
             transform: scale(1.1);
           }

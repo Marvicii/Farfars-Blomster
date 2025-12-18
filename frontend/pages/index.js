@@ -7,7 +7,7 @@ export default function Home() {
   const years = useMemo(() => new Date().getFullYear() - 2011, []);
   return (
     <>
-      <section>
+      <section id='introduction'>
         <div>
           <h1>Farfars Blomster</h1>
           <p>
@@ -24,6 +24,28 @@ export default function Home() {
             gratis levering i hele Ringsted kommune.
           </p>
           <Button btnText='Hvem er vi' href='/om_os' />
+        </div>
+      </section>
+
+      <section>
+        <div>
+          <h2>
+            Vi har noget til enhver anledning – om det er blomster, gaver eller
+            bare en smuk plante.
+          </h2>
+          <p>
+            Der findes utallige grunde til at give blomster, og med vores brede
+            udvalg kan du altid finde det perfekte match til enhver begivenhed.
+          </p>
+        </div>
+        <div></div>
+
+        <div>
+          <p>
+            ...eller er der noget helt andet du leder efter, kan du se hele
+            vores udvalg.
+          </p>
+          <Button btnText='Se hele vores udvalg' href='/vores_udvalg' />
         </div>
       </section>
 

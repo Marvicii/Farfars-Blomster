@@ -1,7 +1,54 @@
-import { logo, headerFooter } from "../assets/styles/variables";
+import {
+  logo,
+  headerFooter,
+  backgroundColors,
+  interactable,
+} from "../assets/styles/variables";
 import Link from "next/link";
+import { storeInformationAPI } from "../services/api";
+import { useEffect, useState } from "react";
 
 export default function Footer() {
+  const [storeInfo, setStoreInfo] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    let isMounted = true;
+    async function loadStoreInfo() {
+      try {
+        const data = await storeInformationAPI.getOpeningAndContact();
+        const info = Array.isArray(data) ? data[0] : data;
+        if (isMounted) setStoreInfo(info || {});
+      } catch (e) {
+        if (isMounted)
+          setError(e?.message || "Kunne ikke hente butikinformationer");
+      }
+    }
+    loadStoreInfo();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Expose the four fields as separate consts
+  const phone = storeInfo?.phone || "";
+  const email = storeInfo?.email || "";
+  const address = storeInfo?.address || "";
+  const openingHours =
+    storeInfo?.opening_hours || storeInfo?.openingHours || "";
+  const dayOrder = [
+    "mandag",
+    "tirsdag",
+    "onsdag",
+    "torsdag",
+    "fredag",
+    "lørdag",
+    "søndag",
+  ];
+  const cap = (s) =>
+    typeof s === "string" ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+  const fmt = (v) => (Array.isArray(v) ? v.join(", ") : v);
+
   return (
     <>
       <footer>
@@ -39,14 +86,57 @@ export default function Footer() {
             fill={`${headerFooter.bg_color_1}`}
           />
         </svg>
-
-        <Link href='/' id='footerLogo'>
-          <p>
-            Farfars
-            <br />
-            Blomster
-          </p>
-        </Link>
+        <div id='footerContactInfo'>
+          <Link href='/' id='footerLogo'>
+            <p>
+              Farfars
+              <br />
+              Blomster
+            </p>
+          </Link>
+          <ul>
+            <li className='contactItem'>
+              <span className='material-symbols-outlined'>phone</span>
+              <a href={`tel:${phone}`}>
+                <b>Telefon:</b> <br /> {phone || "—"}
+              </a>
+            </li>
+            <li className='contactItem'>
+              <span className='material-symbols-outlined'>email</span>
+              <a href={`mailto:${email}`}>
+                <b>Email:</b> <br />
+                {email || "—"}
+              </a>
+            </li>
+            <li className='contactItem'>
+              <span className='material-symbols-outlined'>location_on</span>
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                  address
+                )}`}
+                target='_blank'
+                rel='noopener noreferrer'
+              >
+                <b>Adresse:</b>
+                <br />
+                {address || "—"}
+              </a>
+            </li>
+          </ul>
+        </div>
+        {openingHours && typeof openingHours === "object" ? (
+          <ul id='footerOpeningHours'>
+            {dayOrder
+              .filter((d) => openingHours?.[d])
+              .map((d) => (
+                <li key={d}>
+                  {cap(d)}: {fmt(openingHours[d])}
+                </li>
+              ))}
+          </ul>
+        ) : (
+          <p>{openingHours || "Henter åbningstider..."}</p>
+        )}
       </footer>
 
       <style jsx>{`
@@ -54,9 +144,12 @@ export default function Footer() {
           position: relative;
           width: 100%;
           height: fit-content;
-          padding: 4rem;
+          padding: 2rem 5rem;
           box-sizing: border-box;
           overflow: hidden;
+          display: grid;
+          grid-template-columns: 3fr 2fr;
+          gap: 2rem;
         }
         footer svg {
           position: absolute;
@@ -71,6 +164,8 @@ export default function Footer() {
           position: relative;
           display: block;
           width: fit-content;
+          height: fit-content;
+          padding: 0.25rem 0.1rem;
           font-size: 1.5rem;
           font-weight: 700;
           background: radial-gradient(
@@ -102,6 +197,47 @@ export default function Footer() {
         }
         #footerLogo:hover {
           transform: scale(1.1);
+        }
+
+        #footerContactInfo {
+          display: inline-flex;
+          flex-direction: row;
+          gap: 3rem;
+          align-items: center;
+        }
+
+        #footerContactInfo ul {
+          height: fit-content;
+          width: fit-content;
+          display: flex;
+          flex-direction: column;
+          gap: 0.5rem;
+        }
+
+        #footerContactInfo ul li {
+          list-style: none;
+          display: inline-flex;
+          flex-direction: row;
+          align-items: top;
+          gap: 0.5rem;
+          font-weight: 500;
+        }
+        #footerContactInfo ul li span {
+          font-size: 2rem;
+        }
+        #footerContactInfo ul li a {
+          text-decoration: none;
+          transition: 0.3s ease;
+        }
+        #footerContactInfo ul li a:hover {
+          text-decoration: none;
+          color: ${interactable.btn_hover};
+          transform: scale(1.05);
+        }
+
+        #footerOpeningHours {
+          list-style: none;
+          text-align: right;
         }
       `}</style>
     </>

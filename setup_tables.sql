@@ -3,14 +3,13 @@ CREATE TABLE products (
     thumbnail_url TEXT,
     name VARCHAR(255) NOT NULL,
     description TEXT,
-    max_price NUMERIC(10, 2) NOT NULL,
-    min_price NUMERIC(10, 2) NOT NULL,
+    price_points INTEGER[] DEFAULT '{}',
     events INTEGER[] DEFAULT '{}',
     added_product INTEGER[] DEFAULT '{}',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE Users (
+CREATE TABLE users (
     id SERIAL PRIMARY KEY,
     uuid UUID NOT NULL DEFAULT gen_random_uuid() UNIQUE,
     name TEXT NOT NULL,
@@ -19,9 +18,9 @@ CREATE TABLE Users (
     role TEXT CHECK (role IN ('user', 'admin')) DEFAULT 'user' NOT NULL
 );
 
-CREATE TABLE Orders(
+CREATE TABLE orders(
     id SERIAL PRIMARY KEY,
-    user_id UUID REFERENCES Users(uuid) ON DELETE SET NULL,
+    user_id UUID REFERENCES users(uuid) ON DELETE SET NULL,
     products JSONB NOT NULL DEFAULT '[]',
     total_amount NUMERIC(10, 2),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

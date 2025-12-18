@@ -12,7 +12,7 @@ export default function StoreInformation() {
     let isMounted = true;
     async function loadStoreInfo() {
       try {
-        const data = await storeInformationAPI.get();
+        const data = await storeInformationAPI.getOpeningAndContact();
         const info = Array.isArray(data) ? data[0] : data;
         if (isMounted) setStoreInfo(info || {});
       } catch (e) {

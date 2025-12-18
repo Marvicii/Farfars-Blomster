@@ -112,6 +112,8 @@ export default function Garentee() {
           position: relative;
         }
         #garentee_decoration {
+          width: 100%;
+          height: auto;
           position: absolute;
           z-index: 0;
           left: 0;
