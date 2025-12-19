@@ -1,16 +1,18 @@
 import "reflect-metadata";
 import { DataSource } from "typeorm";
-import { ProductSchema } from "../entities/Product.js";
-import { StoreInformationSchema } from "../entities/StoreInformation.js";
+import { ProductSchema } from "../entities/Product.js"; // Products entity
+import { StoreInformationSchema } from "../entities/StoreInformation.js"; // Store info entity
+import { UserSchema } from "../entities/User.js"; // Worker accounts entity
+import { OrderSchema } from "../entities/Order.js"; // Orders entity
 
 export const AppDataSource = new DataSource({
   type: "postgres",
   host: process.env.PGHOST || "localhost",
   port: parseInt(process.env.PGPORT) || 5432,
   username: process.env.PGUSER || "postgres",
-  password: "NewPassword123!",
+  password: process.env.PGPASSWORD || "NewPassword123!", // Use env password when provided
   database: process.env.PGDATABASE || "postgres",
-  entities: [ProductSchema, StoreInformationSchema],
+  entities: [ProductSchema, StoreInformationSchema, UserSchema, OrderSchema], // Register all schemas
   synchronize: false,
   logging: true,
 });

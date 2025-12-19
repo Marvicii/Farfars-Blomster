@@ -39,6 +39,8 @@ export const productsAPI = {
   // Get single product by ID
   getById: (id) => apiFetch(`/api/products/${id}`),
 
+  getEventNames: () => apiFetch(`/api/products/event_names`),
+
   // Create new product
   create: (productData) =>
     apiFetch("/api/products", {

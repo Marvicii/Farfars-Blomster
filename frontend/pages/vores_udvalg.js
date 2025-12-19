@@ -7,8 +7,21 @@ export default function VoresUdvalg() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    getEventNames();
     fetchProducts();
   }, []);
+
+  const getEventNames = async () => {
+    if (typeof window === "undefined") return;
+    const eventNameStorage = sessionStorage.getItem("eventName");
+    if (eventNameStorage) return;
+    try {
+      const eventNames = await productsAPI.getEventNames();
+      sessionStorage.setItem("eventName", JSON.stringify(eventNames));
+    } catch (err) {
+      console.error("Failed to fetch event names:", err);
+    }
+  };
 
   const fetchProducts = async () => {
     try {

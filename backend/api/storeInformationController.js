@@ -16,21 +16,10 @@ router.get("/basic", async (req, res) => {
         "city",
         "postal_code",
         "country",
+        "phone",
+        "email",
+        "opening_hours",
       ],
-    });
-    res.json(storeInfo);
-  } catch (err) {
-    res.status(500).json({ error: "Failed to fetch store information" });
-  }
-});
-
-// get opening hours and store information
-router.get("/contact-and-opening-hours", async (req, res) => {
-  try {
-    const storeInfo = await AppDataSource.getRepository(
-      "StoreInformation"
-    ).find({
-      select: ["phone", "email", "address", "opening_hours"],
     });
     res.json(storeInfo);
   } catch (err) {

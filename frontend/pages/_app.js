@@ -7,18 +7,37 @@ import { storeInformationAPI } from "../services/api";
 
 export default function App({ Component, pageProps }) {
   const [storeInfo, setStoreInfo] = useState(null);
-
   useEffect(() => {
     let isMounted = true;
+    try {
+      const cached = sessionStorage.getItem("storeInformation");
+      if (cached && cached !== "undefined") {
+        const parsed = JSON.parse(cached);
+        if (isMounted) setStoreInfo(parsed || {});
+        return () => {
+          isMounted = false;
+        };
+      }
+    } catch (err) {
+      console.warn("Ignoring invalid storeInformation cache", err);
+    }
+
     async function loadStoreInfo() {
       try {
         const data = await storeInformationAPI.getBasic();
         const info = Array.isArray(data) ? data[0] : data;
-        if (isMounted) setStoreInfo(info || {});
+        if (isMounted) {
+          setStoreInfo(info || {});
+          sessionStorage.setItem(
+            "storeInformation",
+            JSON.stringify(info || {})
+          );
+        }
       } catch (e) {
         console.error("Failed to load store information:", e);
       }
     }
+
     loadStoreInfo();
     return () => {
       isMounted = false;

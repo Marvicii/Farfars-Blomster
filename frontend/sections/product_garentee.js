@@ -43,20 +43,20 @@ export default function Garentee() {
           <path
             d='M-31.0558 221.502C782.5 427 681.094 -20.8725 1459.5 118.5'
             stroke={`${decorationColors.LightSecDecoration}`}
-            stroke-opacity='0.79'
-            stroke-width='5'
+            strokeOpacity='0.79'
+            strokeWidth='5'
           />
           <path
             d='M-54.94 234.708C570 619 1244.5 59.5 1454.5 295.001'
             stroke={`${decorationColors.LightSecDecoration}`}
-            stroke-opacity='0.79'
-            stroke-width='5'
+            strokeOpacity='0.79'
+            strokeWidth='5'
           />
           <path
             d='M-74.5 187C729.5 219.5 568.5 -175.5 1459.5 -39'
             stroke={`${decorationColors.LightSecDecoration}`}
-            stroke-opacity='0.79'
-            stroke-width='5'
+            strokeOpacity='0.79'
+            strokeWidth='5'
           />
         </svg>
         <svg
@@ -70,20 +70,20 @@ export default function Garentee() {
           <path
             d='M367.73 43.5452C162.232 857.101 610.104 755.695 470.731 1534.1'
             stroke={`${decorationColors.LightSecDecoration}`}
-            stroke-opacity='0.79'
-            stroke-width='5'
+            strokeOpacity='0.79'
+            strokeWidth='5'
           />
           <path
             d='M354.524 19.6608C-29.7688 644.601 529.731 1319.1 294.231 1529.1'
             stroke={`${decorationColors.LightSecDecoration}`}
-            stroke-opacity='0.79'
-            stroke-width='5'
+            strokeOpacity='0.79'
+            strokeWidth='5'
           />
           <path
             d='M402.231 0.100983C369.732 804.101 764.732 643.101 628.232 1534.1'
             stroke={`${decorationColors.LightSecDecoration}`}
-            stroke-opacity='0.79'
-            stroke-width='5'
+            strokeOpacity='0.79'
+            strokeWidth='5'
           />
         </svg>
         {guaranteeItems.map((item) => (

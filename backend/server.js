@@ -1,5 +1,6 @@
 import dotenv from "dotenv";
 dotenv.config();
+console.log("✅ .env loaded. JWT_SECRET present:", !!process.env.JWT_SECRET);
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -8,6 +9,8 @@ import "reflect-metadata";
 
 import productsController from "./api/productsController.js";
 import storeInformationController from "./api/storeInformationController.js";
+import authController from "./api/authController.js"; // Auth routes
+import ordersController from "./api/ordersController.js"; // Order admin routes
 import { fileURLToPath } from "url";
 import { initializeDatabase } from "./db/typeorm.js";
 
@@ -29,6 +32,8 @@ app.use(express.json());
 
 app.use("/api/products", productsController);
 app.use("/api/store-information", storeInformationController);
+app.use("/api/auth", authController); // Login/register/logout/me
+app.use("/api/orders", ordersController); // Admin order operations
 
 // Example: app.use("/api/products", productsController);
 

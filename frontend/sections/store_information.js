@@ -1,28 +1,43 @@
 import { backgroundColors, interactable } from "../assets/styles/variables";
-import { storeInformationAPI } from "../services/api";
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import storeInformationImg from "../assets/images/store_information.jpg";
 
 export default function StoreInformation() {
   const [storeInfo, setStoreInfo] = useState(null);
-  const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let isMounted = true;
-    async function loadStoreInfo() {
+    if (typeof window === "undefined") return;
+
+    // Poll for sessionStorage data from _app.js (max 5 seconds)
+    const timeout = setInterval(() => {
       try {
-        const data = await storeInformationAPI.getOpeningAndContact();
-        const info = Array.isArray(data) ? data[0] : data;
-        if (isMounted) setStoreInfo(info || {});
-      } catch (e) {
-        if (isMounted)
-          setError(e?.message || "Kunne ikke hente butikinformationer");
+        const cached = sessionStorage.getItem("storeInformation");
+        if (cached && cached !== "undefined") {
+          const parsed = JSON.parse(cached);
+          if (isMounted) {
+            setStoreInfo(parsed || {});
+            setLoading(false);
+            clearInterval(timeout);
+          }
+        }
+      } catch (err) {
+        console.warn("Ignoring invalid storeInformation cache", err);
       }
-    }
-    loadStoreInfo();
+    }, 100);
+
+    // Stop polling after 5 seconds
+    const stopTimeout = setTimeout(() => {
+      clearInterval(timeout);
+      if (isMounted) setLoading(false);
+    }, 5000);
+
     return () => {
       isMounted = false;
+      clearInterval(timeout);
+      clearTimeout(stopTimeout);
     };
   }, []);
 
