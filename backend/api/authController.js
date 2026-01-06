@@ -6,30 +6,34 @@ import { authenticate, attachUser } from "../middleware/authMiddleware.js"; // A
 
 const router = express.Router(); // Create an Express router
 
-// Read JWT config when used, not at import time
-
-const JWT_SECRET = process.env.JWT_SECRET;
-const TOKEN_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d"; // Token lifetime
-const COOKIE_SECURE = process.env.NODE_ENV === "production"; // Only secure cookies in prod
-const COOKIE_SAME_SITE = COOKIE_SECURE ? "none" : "lax"; // SameSite policy based on env
-const COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // 7 days // Cookie lifetime in ms
+// Helper to get config values at runtime, not at import time
+function getConfig() {
+  return {
+    JWT_SECRET: process.env.JWT_SECRET,
+    TOKEN_EXPIRES_IN: process.env.JWT_EXPIRES_IN || "7d",
+    COOKIE_SECURE: process.env.NODE_ENV === "production",
+    COOKIE_SAME_SITE: process.env.NODE_ENV === "production" ? "none" : "lax",
+    COOKIE_MAX_AGE: 7 * 24 * 60 * 60 * 1000,
+  };
+}
 
 function issueToken(user) {
-  const JWT_SECRET = getJwtSecret();
-  if (!JWT_SECRET) {
+  const config = getConfig();
+  if (!config.JWT_SECRET) {
     throw new Error("JWT_SECRET not configured"); // Cannot sign token without secret
   }
-  return jwt.sign({ sub: user.uuid, role: user.role }, JWT_SECRET, {
-    expiresIn: TOKEN_EXPIRES_IN,
+  return jwt.sign({ sub: user.uuid, role: user.role }, config.JWT_SECRET, {
+    expiresIn: config.TOKEN_EXPIRES_IN,
   }); // Sign token with subject and role
 }
 
 function setAuthCookie(res, token) {
+  const config = getConfig();
   res.cookie("token", token, {
     httpOnly: true, // Mitigate XSS
-    secure: COOKIE_SECURE, // HTTPS-only in production
-    sameSite: COOKIE_SAME_SITE, // Cross-site setting for frontend
-    maxAge: COOKIE_MAX_AGE, // Cookie validity
+    secure: config.COOKIE_SECURE, // HTTPS-only in production
+    sameSite: config.COOKIE_SAME_SITE, // Cross-site setting for frontend
+    maxAge: config.COOKIE_MAX_AGE, // Cookie validity
   });
 }
 
@@ -45,6 +49,7 @@ function sanitizeUser(user) {
 
 router.post("/register", attachUser, async (req, res) => {
   try {
+    const config = getConfig();
     const { name, email, password, role } = req.body; // Registration payload
     if (!name || !email || !password) {
       return res
@@ -53,7 +58,8 @@ router.post("/register", attachUser, async (req, res) => {
     }
 
     const userRepo = AppDataSource.getRepository("User"); // Repo handle
-    const existing = await userRepo.findOneBy({ email }); // Enforce unique email
+    const normalizedEmail = email.toLowerCase(); // Normalize email to lowercase
+    const existing = await userRepo.findOneBy({ email: normalizedEmail }); // Enforce unique email
     if (existing) {
       return res.status(409).json({ error: "User already exists" }); // Conflict if email taken
     }
@@ -68,14 +74,14 @@ router.post("/register", attachUser, async (req, res) => {
     }
 
     const assignedRole = creatingFirstUser ? "admin" : role || "user"; // First user is admin; otherwise provided role or user
-    if (!JWT_SECRET) {
+    if (!config.JWT_SECRET) {
       return res.status(500).json({ error: "JWT_SECRET not configured" }); // Ensure secret exists
     }
 
     const password_hash = await bcrypt.hash(password, 10); // Hash password
     const newUser = userRepo.create({
       name,
-      email,
+      email: normalizedEmail,
       password_hash,
       role: assignedRole,
     }); // Build entity
@@ -94,23 +100,29 @@ router.post("/register", attachUser, async (req, res) => {
 
 router.post("/login", async (req, res) => {
   try {
+    const config = getConfig();
     const { email, password } = req.body; // Login payload
     if (!email || !password) {
-      return res.status(400).json({ error: "Email and password are required" }); // Validate input
+      return res.status(400).json({ error: "Email og Kodeord er påkrævet" }); // Validate input
     }
-    if (!JWT_SECRET) {
-      return res.status(500).json({ error: "JWT_SECRET not configured" }); // Secret needed to sign tokens
+    if (!config.JWT_SECRET) {
+      return res.status(500).json({ error: "JWT_SECRET ikke konfigureret" }); // Secret needed to sign tokens
     }
 
     const userRepo = AppDataSource.getRepository("User"); // Repo handle
-    const user = await userRepo.findOneBy({ email }); // Find user by email
+    const normalizedEmail = email.toLowerCase(); // Normalize email to lowercase
+    const user = await userRepo.findOneBy({ email: normalizedEmail }); // Find user by email
     if (!user) {
-      return res.status(401).json({ error: "Invalid credentials" }); // No user found
+      return res
+        .status(401)
+        .json({ error: "Ugyldige legitimationsoplysninger" }); // No user found
     }
 
     const matches = await bcrypt.compare(password, user.password_hash); // Verify password
     if (!matches) {
-      return res.status(401).json({ error: "Invalid credentials" }); // Wrong password
+      return res
+        .status(401)
+        .json({ error: "Ugyldige legitimationsoplysninger" }); // Wrong password
     }
 
     const token = issueToken(user); // Build token
@@ -118,15 +130,16 @@ router.post("/login", async (req, res) => {
 
     return res.json({ user: sanitizeUser(user), token }); // Return safe user and token
   } catch (err) {
-    return res.status(500).json({ error: err.message || "Failed to login" }); // Handle errors
+    return res.status(500).json({ error: err.message || "Login mislykkedes" }); // Handle errors
   }
 });
 
 router.post("/logout", (req, res) => {
+  const config = getConfig();
   res.clearCookie("token", {
     httpOnly: true,
-    secure: COOKIE_SECURE,
-    sameSite: COOKIE_SAME_SITE,
+    secure: config.COOKIE_SECURE,
+    sameSite: config.COOKIE_SAME_SITE,
   }); // Drop auth cookie
   return res.json({ message: "Logged out" }); // Confirm logout
 });

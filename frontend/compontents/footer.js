@@ -165,8 +165,9 @@ export default function Footer() {
           position: absolute;
           top: 0;
           left: 0;
-          width: 100%;
+          min-width: 100%;
           height: auto;
+          min-height: 100%;
           z-index: -1;
         }
 
@@ -234,6 +235,7 @@ export default function Footer() {
         }
         #footerContactInfo ul li span {
           font-size: 2rem;
+          margin: auto 0;
         }
         #footerContactInfo ul li a {
           text-decoration: none;
@@ -248,6 +250,50 @@ export default function Footer() {
         #footerOpeningHours {
           list-style: none;
           text-align: right;
+        }
+
+        /* Tablet: min-width 641px and max-width 1007px */
+        @media (min-width: 641px) and (max-width: 1007px) {
+          #footerContactInfo {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 1.5rem;
+          }
+          #footerLogo {
+            margin: 0 0 0 auto;
+            transform: translateX(25%);
+          }
+          #footerLogo:hover {
+            transform: scale(1.1) translateX(25%);
+          }
+          #footerOpeningHours {
+            margin: auto 0 0 0;
+          }
+        }
+
+        /* Mobile: max-width 640px */
+        @media (max-width: 640px) {
+          footer {
+            grid-template-columns: 1fr;
+            padding: 2rem;
+            gap: 1.5rem;
+          }
+          footer svg {
+            width: auto;
+          }
+          #footerContactInfo {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 1.5rem;
+          }
+
+          #footerLogo {
+            margin: 0 auto;
+          }
+
+          #footerOpeningHours {
+            text-align: center;
+          }
         }
       `}</style>
     </>

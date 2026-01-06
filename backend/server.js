@@ -30,6 +30,17 @@ app.use(
 );
 app.use(express.json());
 
+// Serve uploaded files from different subdirectories
+app.use("/uploads/img", express.static(path.join(__dirname, "uploads/img")));
+app.use(
+  "/uploads/thumbnails",
+  express.static(path.join(__dirname, "uploads/thumbnails"))
+);
+app.use(
+  "/uploads/general",
+  express.static(path.join(__dirname, "uploads/general"))
+);
+
 app.use("/api/products", productsController);
 app.use("/api/store-information", storeInformationController);
 app.use("/api/auth", authController); // Login/register/logout/me

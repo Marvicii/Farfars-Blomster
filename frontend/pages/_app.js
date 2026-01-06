@@ -34,7 +34,7 @@ export default function App({ Component, pageProps }) {
           );
         }
       } catch (e) {
-        console.error("Failed to load store information:", e);
+        console.error("fejlede ved at hente oplysningerne:", e);
       }
     }
 
@@ -54,7 +54,7 @@ export default function App({ Component, pageProps }) {
   const country = storeInfo?.country || "Danmark";
 
   return (
-    <>
+    <div suppressHydrationWarning>
       <Head>
         {/* Primary Meta Tags */}
         <title>{storeName}</title>
@@ -113,6 +113,6 @@ export default function App({ Component, pageProps }) {
         <Component {...pageProps} />
       </main>
       <Footer />
-    </>
+    </div>
   );
 }

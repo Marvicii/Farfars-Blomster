@@ -1,14 +1,57 @@
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import Button from "../compontents/button";
 import Garentee from "../sections/product_garentee";
 import StoreInformation from "../sections/store_information";
+import { API_BASE_URL } from "../services/api";
+import { backgroundColors, text } from "../assets/styles/variables";
 
 export default function Home() {
-  const years = useMemo(() => new Date().getFullYear() - 2011, []);
+  const [years, setYears] = useState(0);
+  const [storeInfo, setStoreInfo] = useState(null);
+
+  useEffect(() => {
+    setYears(new Date().getFullYear() - 2011);
+
+    // Load store info from sessionStorage
+    if (typeof window === "undefined") return;
+
+    const interval = setInterval(() => {
+      try {
+        const cached = sessionStorage.getItem("storeInformation");
+        if (cached && cached !== "undefined") {
+          const parsed = JSON.parse(cached);
+          setStoreInfo(parsed || {});
+          clearInterval(interval);
+        }
+      } catch (err) {
+        console.warn("Failed to load store info", err);
+      }
+    }, 100);
+
+    const timeout = setTimeout(() => clearInterval(interval), 5000);
+
+    return () => {
+      clearInterval(interval);
+      clearTimeout(timeout);
+    };
+  }, []);
+
+  const store_image_url = storeInfo?.store_image_url
+    ? `${API_BASE_URL}${storeInfo.store_image_url}`
+    : "/path/to/image.jpg";
+
   return (
     <>
       <section id='introduction'>
-        <div>
+        <div id='ImageContainer'>
+          <img
+            id='storeImage'
+            src={store_image_url}
+            alt='Farfars Blomster'
+            loading='lazy'
+          />
+        </div>
+        <div id='introductionText'>
           <h1>Farfars Blomster</h1>
           <p>
             I de sidste {years} år har vi solgt blomster til både private,
@@ -51,6 +94,62 @@ export default function Home() {
 
       <Garentee />
       <StoreInformation />
+
+      <style jsx>{`
+        #introduction {
+          display: grid;
+          position: relative;
+          grid-template-columns: 3fr 2fr;
+          padding: 4.5rem 0 0 0;
+          background-color: ${backgroundColors.LightBackground};
+        }
+        #ImageContainer {
+          width: 100%;
+          overflow: hidden;
+          height: 100%;
+          position: relative;
+        }
+        #introductionText {
+          padding: 3rem 2rem 1rem 2rem;
+          display: flex;
+          width: 80%;
+          margin: auto;
+          flex-direction: column;
+          justify-content: center;
+          gap: 0.5rem;
+        }
+        #introductionText h1 {
+          font-size: ${text.headingtext};
+          text-align: center;
+        }
+        #storeImage {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          object-position: center;
+          position: absolute;
+        }
+
+        /* Tablet: min-width 641px and max-width 1007px */
+        @media (min-width: 641px) and (max-width: 1007px) {
+          #introduction {
+            grid-template-columns: 1fr 1fr;
+          }
+        }
+
+        /* Mobile: max-width 640px */
+        @media (max-width: 640px) {
+          #introduction {
+            grid-template-columns: 1fr;
+            padding: 4rem 0 0 0;
+          }
+          #storeImage {
+            position: relative;
+            height: auto;
+            width: 100%;
+          }
+        }
+      `}</style>
     </>
   );
 }

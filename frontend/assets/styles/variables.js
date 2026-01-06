@@ -18,7 +18,7 @@ export const text = {
   textColors: "#101010",
   altTextColors: "#F2F2F2",
   breadtext: "1rem",
-  headingtext: "1.25rem",
+  headingtext: "1.5rem",
   subheadingtext: "1.125rem",
 };
 
@@ -36,4 +36,9 @@ export const backgroundColors = {
 export const decorationColors = {
   LightSecDecoration: "#A6DEC0",
   DarkDecoration: "#507D65",
+};
+
+export const errorColors = {
+  errorBackground: "#E98284",
+  errorHover: "#DE797A",
 };

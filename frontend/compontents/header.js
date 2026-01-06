@@ -5,12 +5,15 @@ import {
   interactable,
   text,
   decorationColors,
+  errorColors,
 } from "../assets/styles/variables.js";
 import Link from "next/link";
 import { useRouter } from "next/router";
+import { API_BASE_URL } from "../services/api";
 
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [user, setUser] = useState(null);
   const router = useRouter();
 
   const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
@@ -20,6 +23,40 @@ export default function Header() {
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    // Close mobile menu when route changes
+    setIsMenuOpen(false);
+
+    try {
+      const cached = sessionStorage.getItem("authUser");
+      if (cached && cached !== "undefined") {
+        setUser(JSON.parse(cached));
+      } else {
+        setUser(null);
+      }
+    } catch (err) {
+      console.warn("Ignoring invalid authUser cache", err);
+    }
+  }, [router.pathname]);
+
+  async function handleLogout() {
+    try {
+      await fetch(`${API_BASE_URL}/api/auth/logout`, {
+        method: "POST",
+        credentials: "include",
+      });
+    } catch (err) {
+      console.error("Logout failed:", err);
+    }
+    if (typeof window !== "undefined") {
+      sessionStorage.removeItem("authUser");
+    }
+    setUser(null);
+    router.push("/");
+  }
 
   return (
     <>
@@ -84,6 +121,7 @@ export default function Header() {
           <Link
             href='/om_os'
             className={router.pathname === "/om_os" ? "active" : ""}
+            style={{ display: user ? "none" : "block" }}
           >
             Om os
             <hr />
@@ -92,12 +130,13 @@ export default function Header() {
             href='/kontakt'
             className={router.pathname === "/kontakt" ? "active" : ""}
           >
-            Kontakt
+            {user ? "Kontakt info" : "Kontakt"}
             <hr />
           </Link>
           <Link
             href='/kurv'
             className={router.pathname === "/kurv" ? "active" : ""}
+            style={{ display: user ? "none" : "inline-flex" }}
           >
             <svg
               xmlns='http://www.w3.org/2000/svg'
@@ -108,6 +147,13 @@ export default function Header() {
               <path d='M240-80q-33 0-56.5-23.5T160-160v-480q0-33 23.5-56.5T240-720h80q0-66 47-113t113-47q66 0 113 47t47 113h80q33 0 56.5 23.5T800-640v480q0 33-23.5 56.5T720-80H240Zm0-80h480v-480h-80v80q0 17-11.5 28.5T600-520q-17 0-28.5-11.5T560-560v-80H400v80q0 17-11.5 28.5T360-520q-17 0-28.5-11.5T320-560v-80h-80v480Zm160-560h160q0-33-23.5-56.5T480-800q-33 0-56.5 23.5T400-720ZM240-160v-480 480Z' />
             </svg>
           </Link>
+          {user ? (
+            <>
+              <button onClick={handleLogout} className='logout-btn'>
+                Logout
+              </button>
+            </>
+          ) : null}
         </nav>
         <div id='headerBGContainer'>
           <svg
@@ -304,6 +350,24 @@ export default function Header() {
             transform: scale(1.1);
           }
 
+          .logout-btn {
+            background-color: ${interactable.btn_main};
+            color: ${text.textColors};
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 500px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1rem;
+            box-shadow: 0 0 0.5rem rgba(0, 0, 0, 0);
+            transition: all 0.3s ease-in-out;
+          }
+          .logout-btn:hover {
+            background-color: ${errorColors.errorBackground};
+            transform: scale(1.05);
+            box-shadow: 0 0 0.5rem rgba(0, 0, 0, 0.3);
+          }
+
           /* Tablet: min-width 641px and max-width 1007px */
           @media (min-width: 641px) and (max-width: 1007px) {
             header {
@@ -366,6 +430,10 @@ export default function Header() {
               text-decoration: none;
               text-align: center;
               width: 50%;
+            }
+            .logout-btn {
+              width: 50%;
+              padding: 0.75rem 1.5rem;
             }
 
             #HeaderburgerMenu {

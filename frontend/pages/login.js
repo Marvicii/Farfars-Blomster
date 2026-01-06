@@ -6,6 +6,7 @@ import {
   text,
   decorationColors,
   backgroundColors,
+  errorColors,
 } from "../assets/styles/variables";
 
 export default function LoginPage() {
@@ -52,6 +53,8 @@ export default function LoginPage() {
       setUser(loggedUser);
       setMessage("Login successful");
       setPassword("");
+      // Redirect to dashboard after successful login
+      router.push("/dashboard");
     } catch (err) {
       setError(err.message || "Login failed");
     } finally {
@@ -82,50 +85,47 @@ export default function LoginPage() {
     <>
       <section id='login-page'>
         <h1>Farfars Blomster</h1>
-        {user ? (
-          <>
-            <p>logget ind som {user?.email}</p>
-            <p style={{ color: "#047857" }}>Role: {user?.role || "user"}</p>
-            {message && <p style={{ color: "#047857" }}>{message}</p>}
-            {error && <p style={{ color: "#b91c1c" }}>{error}</p>}
-            <button type='button' onClick={() => router.push("/")}>
-              Gå til forsiden
-            </button>
-            <button type='button' onClick={handleLogout}>
-              Log ud
-            </button>
-          </>
-        ) : (
-          <>
-            <form onSubmit={handleSubmit} id='login-form'>
-              <label>
-                Email
-                <input
-                  type='email'
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  autoComplete='email'
-                />
-              </label>
-              <label>
-                Kodeord
-                <input
-                  type='password'
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  autoComplete='current-password'
-                />
-              </label>
-              <button type='submit' disabled={loading}>
-                {loading ? "Logger ind..." : "Log ind"}
-              </button>
-            </form>
-            {message && <p style={{ color: "#047857" }}>{message}</p>}
-            {error && <p style={{ color: "#b91c1c" }}>{error}</p>}
-          </>
+        {message && (
+          <p
+            className='popupMsg'
+            style={{ backgroundColor: decorationColors.DarkDecoration }}
+          >
+            {message}
+          </p>
         )}
+        {error && (
+          <p
+            className='popupMsg'
+            style={{ backgroundColor: errorColors.errorBackground }}
+          >
+            {error}
+          </p>
+        )}
+        <form onSubmit={handleSubmit} id='login-form'>
+          <label>
+            Email
+            <input
+              type='email'
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              autoComplete='email'
+            />
+          </label>
+          <label>
+            Kodeord
+            <input
+              type='password'
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              autoComplete='current-password'
+            />
+          </label>
+          <button type='submit' disabled={loading}>
+            {loading ? "Logger ind..." : "Log ind"}
+          </button>
+        </form>
         <svg
           id='login_decoration'
           width='1440'
@@ -196,12 +196,13 @@ export default function LoginPage() {
           border-radius: 8px;
           border: 2px solid ${interactable.btn_main};
           font-size: 1rem;
-          transition: border 0.15s ease, box-shadow 0.15s ease;
+          transition: 0.25s ease;
         }
         input:focus {
           border-color: ${interactable.btn_hover};
           box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
           outline: none;
+          transform: scale(1.02);
         }
         button {
           display: inline-block;
@@ -236,6 +237,29 @@ export default function LoginPage() {
           z-index: 0;
           left: 0;
           top: 0;
+        }
+
+        .popupMsg {
+          animation: fadeIn 0.25s ease-in-out;
+          overflow: hidden;
+          border-radius: 0.2rem;
+          padding: 0.5rem 1rem;
+          z-index: 1;
+          height: fit-content;
+          max-height: fit-content;
+          width: fit-content;
+        }
+        @keyframes fadeIn {
+          from {
+            opacity: 0;
+            max-height: 0;
+            padding: 0;
+          }
+          to {
+            opacity: 1;
+            max-height: 100%;
+            padding: 0.5rem 1rem;
+          }
         }
       `}</style>
     </>

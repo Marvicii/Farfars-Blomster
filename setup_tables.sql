@@ -43,5 +43,6 @@ CREATE TABLE store_info (
     facebook_url TEXT,
     instagram_url TEXT,
     description TEXT,
+    store_image_url TEXT,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

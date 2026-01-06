@@ -1,7 +1,12 @@
-import { backgroundColors, interactable } from "../assets/styles/variables";
+import {
+  backgroundColors,
+  interactable,
+  text,
+} from "../assets/styles/variables";
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import storeInformationImg from "../assets/images/store_information.jpg";
+import { API_BASE_URL } from "../services/api";
 
 export default function StoreInformation() {
   const [storeInfo, setStoreInfo] = useState(null);
@@ -56,6 +61,11 @@ export default function StoreInformation() {
     "lørdag",
     "søndag",
   ];
+
+  const store_image_url = storeInfo?.store_image_url
+    ? `${API_BASE_URL}${storeInfo.store_image_url}`
+    : null;
+
   const cap = (s) =>
     typeof s === "string" ? s.charAt(0).toUpperCase() + s.slice(1) : s;
   const fmt = (v) => (Array.isArray(v) ? v.join(", ") : v);
@@ -78,6 +88,7 @@ export default function StoreInformation() {
           ) : (
             <p>{openingHours || "Henter åbningstider..."}</p>
           )}
+          <img src={store_image_url} alt='billede af butikkens facade' />
         </div>
         <div id='contactInfo'>
           <ul>
@@ -121,9 +132,31 @@ export default function StoreInformation() {
         #storeInformation {
           display: grid;
           grid-template-columns: 1fr 1fr;
-          gap: 2rem;
         }
         #openingHours {
+          position: relative;
+          width: 100%;
+          min-height: fit-content;
+          height: 100%;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          align-items: center;
+          gap: 1.3rem;
+          overflow: hidden;
+        }
+        #openingHours ul {
+          list-style: none;
+          display: flex;
+          flex-direction: column;
+          gap: 0.3rem;
+          padding: 0;
+        }
+        #openingHours h3 {
+          font-size: ${text.headingtext};
+        }
+        #openingHours img {
+          filter: blur(0.25rem) opacity(0.4) grayscale(50%);
         }
         #contactInfo {
           position: relative;
@@ -133,9 +166,12 @@ export default function StoreInformation() {
           justify-content: center;
           align-items: center;
           display: flex;
+          flex-direction: column;
+          overflow: hidden;
         }
 
-        #contactInfo img {
+        #contactInfo img,
+        #openingHours img {
           position: absolute;
           bottom: 0;
           right: 0;
@@ -143,6 +179,9 @@ export default function StoreInformation() {
           height: 100%;
           object-fit: cover;
           z-index: -1;
+          transform: scale(1.1);
+        }
+        #contactInfo img {
           filter: opacity(0.85) blur(0.1rem);
         }
 
@@ -179,6 +218,34 @@ export default function StoreInformation() {
           text-decoration: none;
           color: ${interactable.btn_hover};
           transform: scale(1.05);
+        }
+
+        /* Tablet: min-width 641px and max-width 1007px */
+        @media (min-width: 641px) and (max-width: 1007px) {
+          #storeInformation {
+            grid-template-columns: 1fr 1fr;
+          }
+          #contactInfo ul {
+            padding: 2rem 1rem;
+            margin: 3rem 2rem 3rem 2rem;
+          }
+        }
+
+        /* Mobile: max-width 640px */
+        @media (max-width: 640px) {
+          #storeInformation {
+            grid-template-columns: 1fr;
+          }
+          #contactInfo ul {
+            padding: 2rem 1rem;
+            margin: 3rem 2rem 3rem 2rem;
+          }
+          #contactInfo ul li span {
+            font-size: 2.5rem;
+          }
+          #openingHours {
+            padding: 2rem 0;
+          }
         }
       `}</style>
     </>

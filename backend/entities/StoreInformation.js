@@ -27,6 +27,7 @@ export const StoreInformationSchema = new EntitySchema({
     facebook_url: { type: "text", nullable: true },
     instagram_url: { type: "text", nullable: true },
     description: { type: "text", nullable: true },
+    store_image_url: { type: "text", nullable: true },
     updated_at: { type: "timestamp", default: "CURRENT_TIMESTAMP" },
   },
 });

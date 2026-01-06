@@ -19,7 +19,7 @@ body {
   min-height: 100vh;
 }
 section:first-of-type {
-  margin-top: 9rem;
+  padding-top: 9rem;
 }
 
 main {
