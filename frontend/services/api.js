@@ -33,8 +33,17 @@ async function apiFetch(endpoint, options = {}) {
 
 // Products API
 export const productsAPI = {
-  // Get all products
-  getAll: () => apiFetch("/api/products"),
+  // Get all products with optional filters
+  getAll: (params = {}) => {
+    const query = new URLSearchParams();
+    if (params.sort) query.append("sort", params.sort);
+    if (params.events && params.events.length)
+      query.append("events", params.events.join(","));
+    if (params.search) query.append("search", params.search);
+
+    const qs = query.toString();
+    return apiFetch(`/api/products${qs ? `?${qs}` : ""}`);
+  },
 
   // Get single product by ID
   getById: (id) => apiFetch(`/api/products/${id}`),

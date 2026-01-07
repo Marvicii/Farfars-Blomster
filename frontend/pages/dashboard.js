@@ -57,32 +57,18 @@ export default function Dashboard() {
   }
 
   return (
-    <div style={{ padding: "2rem" }}>
+    <section>
       <h1>Dashboard</h1>
       <p>Welcome, {user.name}!</p>
       <p>Email: {user.email}</p>
       <p>Role: {user.role}</p>
 
       {user.role === "admin" && (
-        <div style={{ marginTop: "2rem" }}>
+        <div>
           <h2>Admin Panel</h2>
           <p>You have admin access to manage the store.</p>
         </div>
       )}
-
-      <style jsx>{`
-        div {
-          max-width: 600px;
-          margin: 0 auto;
-        }
-        h1 {
-          color: #2c3e50;
-        }
-        h2 {
-          color: #34495e;
-          margin-top: 2rem;
-        }
-      `}</style>
-    </div>
+    </section>
   );
 }

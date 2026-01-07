@@ -29,6 +29,14 @@ export default function Kontakt() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [contactForm, setContactForm] = useState({
+    email: "",
+    title: "",
+    contents: "",
+  });
+  const [contactLoading, setContactLoading] = useState(false);
+  const [contactMessage, setContactMessage] = useState("");
+  const [contactError, setContactError] = useState("");
 
   const days = [
     "mandag",
@@ -39,6 +47,8 @@ export default function Kontakt() {
     "lørdag",
     "søndag",
   ];
+
+  const isAdmin = user?.role === "admin";
 
   // Check authentication and load store info
   useEffect(() => {
@@ -112,6 +122,46 @@ export default function Kontakt() {
 
     loadStoreInfo();
   }, []);
+
+  const handleContactChange = (e) => {
+    const { name, value } = e.target;
+    setContactForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const handleContactSubmit = async (e) => {
+    e.preventDefault();
+    setContactLoading(true);
+    setContactMessage("");
+    setContactError("");
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/store-information/contact`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(contactForm),
+      });
+
+      if (!res.ok) {
+        const body = await res.json();
+        throw new Error(
+          body.error || "der skete en fejl ved afsendelse af besked"
+        );
+      }
+
+      setContactMessage("Besked sendt! Vi vender tilbage snart.");
+      setContactForm({ email: "", title: "", contents: "" });
+    } catch (err) {
+      setContactError(
+        err.message || "Der skete en fejl ved afsendelse af besked"
+      );
+    } finally {
+      setContactLoading(false);
+    }
+  };
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -218,7 +268,7 @@ export default function Kontakt() {
 
   return (
     <>
-      {user ? (
+      {isAdmin ? (
         // Admin: Change Information Form
         <section id='kontakt-admin'>
           {imagePreview && (
@@ -314,21 +364,274 @@ export default function Kontakt() {
               {loading ? "Gemmer..." : "Gem ændringer"}
             </button>
           </form>
+          <svg
+            className='contact-bg-svg'
+            width='1440'
+            height='754'
+            viewBox='0 0 1440 754'
+            xmlns='http://www.w3.org/2000/svg'
+          >
+            <g className='bg-shape'>
+              <path d='M444.38 753.551C794.615 753.551 1078.54 473.183 1078.54 127.331C1078.54 -218.52 794.615 -498.889 444.38 -498.889C94.1458 -498.889 -189.775 -218.52 -189.775 127.331C-189.775 473.183 94.1458 753.551 444.38 753.551Z' />
+              <path d='M1004.55 753.551C1354.79 753.551 1638.71 473.183 1638.71 127.331C1638.71 -218.52 1354.79 -498.889 1004.55 -498.889C654.317 -498.889 370.396 -218.52 370.396 127.331C370.396 473.183 654.317 753.551 1004.55 753.551Z' />
+              <path d='M724.466 688.842C1074.7 688.842 1358.62 408.474 1358.62 62.622C1358.62 -283.23 1074.7 -563.598 724.466 -563.598C374.232 -563.598 90.3105 -283.23 90.3105 62.622C90.3105 408.474 374.232 688.842 724.466 688.842Z' />
+            </g>
+          </svg>
         </section>
       ) : (
         // Public: Contact Form
-        <StoreInformation />
+        <>
+          <StoreInformation />
+          <section id='contact-section'>
+            <h1>Tag i kontakt med os.</h1>
+            <form onSubmit={handleContactSubmit} id='contact-form'>
+              {contactMessage && (
+                <p className='contact-success-msg'>{contactMessage}</p>
+              )}
+              {contactError && (
+                <p className='contact-error-msg'>{contactError}</p>
+              )}
+              <label>
+                Email
+                <input
+                  type='email'
+                  name='email'
+                  value={contactForm.email}
+                  onChange={handleContactChange}
+                  placeholder='Din email adresse'
+                  required
+                />
+              </label>
+              <label>
+                Titel
+                <input
+                  type='text'
+                  name='title'
+                  value={contactForm.title}
+                  onChange={handleContactChange}
+                  placeholder='Emne for besked'
+                  required
+                />
+              </label>
+              <label>
+                Besked
+                <textarea
+                  name='contents'
+                  value={contactForm.contents}
+                  onChange={handleContactChange}
+                  placeholder='Skriv din besked her...'
+                  rows='6'
+                  required
+                />
+              </label>
+              <button type='submit' disabled={contactLoading}>
+                {contactLoading ? "Sender..." : "Send besked"}
+              </button>
+            </form>
+            <div id='contact-assurance'>
+              {storeInfo?.store_image_url && (
+                <img
+                  src={`${API_BASE_URL}${storeInfo.store_image_url}`}
+                  alt='Butiksbillede'
+                  className='contact-image'
+                />
+              )}
+              <p className='contact-intro'>
+                Du er altid velkommen til at kontakte os, uanset om du har
+                spørgsmål, ønsker rådgivning eller har brug for hjælp til en
+                bestilling. Vi bestræber os på at besvare alle henvendelser så
+                hurtigt som muligt og vender tilbage, så snart vi kan.
+              </p>
+            </div>
+
+            <svg
+              className='contact-bg-svg'
+              width='1440'
+              height='754'
+              viewBox='0 0 1440 754'
+              xmlns='http://www.w3.org/2000/svg'
+            >
+              <g className='bg-shape'>
+                <path d='M444.38 753.551C794.615 753.551 1078.54 473.183 1078.54 127.331C1078.54 -218.52 794.615 -498.889 444.38 -498.889C94.1458 -498.889 -189.775 -218.52 -189.775 127.331C-189.775 473.183 94.1458 753.551 444.38 753.551Z' />
+                <path d='M1004.55 753.551C1354.79 753.551 1638.71 473.183 1638.71 127.331C1638.71 -218.52 1354.79 -498.889 1004.55 -498.889C654.317 -498.889 370.396 -218.52 370.396 127.331C370.396 473.183 654.317 753.551 1004.55 753.551Z' />
+                <path d='M724.466 688.842C1074.7 688.842 1358.62 408.474 1358.62 62.622C1358.62 -283.23 1074.7 -563.598 724.466 -563.598C374.232 -563.598 90.3105 -283.23 90.3105 62.622C90.3105 408.474 374.232 688.842 724.466 688.842Z' />
+              </g>
+            </svg>
+          </section>
+        </>
       )}
 
       <style jsx>{`
+        #storeInformation {
+          padding-top: 4rem;
+        }
+        #contact-section {
+          padding: 3rem 10rem;
+          background: ${backgroundColors.radiantBackground};
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          row-gap: 2rem;
+          column-gap: 4rem;
+          position: relative;
+          overflow: hidden;
+        }
+        #contact-section h1 {
+          font-size: ${text.headingtext};
+          color: ${text.textColors};
+          grid-column: 1 / span 2;
+          text-align: center;
+          margin: 0;
+          z-index: 1;
+        }
+        #contact-assurance {
+          width: 80%;
+          background-color: ${backgroundColors.LightBackground};
+          padding: 1rem 1.5rem;
+          border-radius: 0.25rem;
+          box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1);
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: space-between;
+          text-align: center;
+          margin: 0 auto;
+          z-index: 1;
+        }
+
+        .contact-bg-svg {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: auto;
+          z-index: 0;
+        }
+
+        .contact-bg-svg .bg-shape path {
+          fill: ${decorationColors.LightSecDecoration};
+          opacity: 0.1;
+        }
+        .contact-image {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          border-radius: 0.15rem;
+          box-shadow: 0 0.75rem 2rem rgba(0, 0, 0, 0.18);
+        }
+        #contact-form {
+          background-color: ${backgroundColors.LightBackground};
+          padding: 1rem 2rem;
+          border-radius: 0.3rem;
+          width: 100%;
+          display: flex;
+          flex-direction: column;
+          gap: 1rem;
+          z-index: 1;
+        }
+        #contact-form label {
+          display: flex;
+          flex-direction: column;
+          gap: 0.25rem;
+          font-weight: 600;
+        }
+        #contact-form input,
+        #contact-form textarea {
+          padding: 0.75rem;
+          border: 2px solid ${interactable.btn_main};
+          border-radius: 0.5rem;
+          font-size: 1rem;
+          font-family: inherit;
+          transition: 0.25s ease;
+        }
+        #contact-form input:focus,
+        #contact-form textarea:focus {
+          outline: none;
+          border-color: ${interactable.btn_hover};
+          box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+        #contact-form textarea {
+          resize: vertical;
+          min-height: 10rem;
+        }
+        #contact-form button {
+          padding: 0.75rem 1.5rem;
+          border-radius: 500px;
+          background: ${interactable.btn_main};
+          color: ${text.textColors};
+          font-weight: 600;
+          border: none;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          margin: 0 auto;
+          font-size: 1rem;
+          margin-top: 1rem;
+        }
+        #contact-form button:disabled {
+          background: #9ca3af;
+          cursor: not-allowed;
+          font-style: italic;
+        }
+        #contact-form button:hover:not(:disabled) {
+          background: ${interactable.btn_hover};
+          transform: translateY(-0.1rem);
+          box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.25);
+        }
+        .contact-success-msg {
+          padding: 0.75rem 1rem;
+          border-radius: 0.5rem;
+          background-color: ${decorationColors.DarkDecoration};
+          color: ${text.altTextColors};
+          font-weight: 600;
+          text-align: center;
+          animation: fadeIn 0.3s ease;
+        }
+        .contact-error-msg {
+          padding: 0.75rem 1rem;
+          border-radius: 0.5rem;
+          background-color: ${errorColors.errorBackground};
+          font-weight: 600;
+          text-align: center;
+          animation: fadeIn 0.3s ease;
+        }
+        /* Tablet: min-width 641px and max-width 1007px */
+        @media (min-width: 641px) and (max-width: 1007px) {
+          #contact-section {
+            padding: 3rem 5rem;
+            background: ${backgroundColors.radiantBackground};
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            row-gap: 1rem;
+            column-gap: 2rem;
+          }
+          #contact-assurance {
+            width: 100%;
+          }
+        }
+
+        @media (max-width: 640px) {
+          #contact-section {
+            grid-template-columns: 1fr;
+            padding: 5rem 3rem;
+          }
+          #contact-section h1 {
+            grid-column: 1 / span 1;
+          }
+          #contact-assurance {
+            grid-row: 2;
+            width: 100%;
+          }
+        }
+
+        /* logged in as an admin */
         #kontakt-admin {
           padding: 6rem 5rem 6rem 5rem;
-          background: ${backgroundColors.LightBackground};
           display: flex;
           flex-direction: column;
           align-items: center;
           gap: 2rem;
           justify-content: center;
+          background: ${backgroundColors.radiantBackground};
+          position: relative;
         }
 
         .hero-banner {
@@ -338,6 +641,7 @@ export default function Kontakt() {
           border-radius: 1rem;
           box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
           margin-bottom: 1rem;
+          z-index: 1;
         }
 
         .hero-banner img {
@@ -351,12 +655,18 @@ export default function Kontakt() {
           font-size: ${text.headingtext};
           color: #111827;
           margin: 0;
+          z-index: 1;
         }
         #kontakt-admin form {
           display: grid;
           grid-template-columns: 1fr 1fr;
           gap: 3rem;
           width: 100%;
+          z-index: 1;
+          background: ${backgroundColors.LightBackground};
+          padding: 2rem;
+          border-radius: 0.5rem;
+          box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1);
         }
         #general-information {
           display: flex;

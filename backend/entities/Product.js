@@ -7,39 +7,51 @@ export const ProductSchema = new EntitySchema({
     id: {
       primary: true,
       type: "int",
-      generated: true
+      generated: true,
     },
     name: {
       type: "varchar",
       length: 255,
-      nullable: false
+      nullable: false,
     },
     description: {
       type: "text",
-      nullable: true
+      nullable: true,
     },
-    max_price: {
-      type: "numeric",
-      precision: 10,
-      scale: 2,
-      nullable: false
+    price_points: {
+      type: "int",
+      array: true,
+      default: "'{}'",
+      nullable: true,
     },
-    min_price: {
-      type: "numeric",
-      precision: 10,
-      scale: 2,
-      nullable: false
+    events: {
+      type: "int",
+      array: true,
+      default: "'{}'",
+      nullable: true,
     },
     added_product: {
       type: "int",
       array: true,
       default: "'{}'",
-      nullable: true
+      nullable: true,
     },
     created_at: {
       type: "timestamp",
       createDate: true,
-      default: "CURRENT_TIMESTAMP"
-    }
-  }
+      default: "CURRENT_TIMESTAMP",
+    },
+    thumbnail_url: {
+      type: "int",
+      array: true,
+      default: "'{}'",
+      nullable: false,
+    },
+    image_urls: {
+      type: "int",
+      array: true,
+      default: "'{}'",
+      nullable: true,
+    },
+  },
 });

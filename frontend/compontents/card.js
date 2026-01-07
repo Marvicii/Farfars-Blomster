@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { interactable, text } from "../assets/styles/variables";
-import { Button } from "./button.js";
+import Button from "./button.js";
 
-export default function Button({
+export default function Card({
   type,
   title,
   mainText,
   price,
   imageHref,
+  id,
   ...props
 }) {
   if (type === "introduction") {
@@ -23,11 +24,11 @@ export default function Button({
   } else if (type === "productCard") {
     return (
       <>
-        <img src={imageHref} alt={title} />
+        {imageHref && <img src={imageHref} alt={title} />}
         <h4>{title}</h4>
         <p>{mainText}</p>
-        <p>{price}</p>
-        <Button btnText={"Se mere"} href={`/vores_udvalg/${id}`} {...props} />
+        {price && <p>{price}</p>}
+        <Button btnText={"Se mere"} href={`/product/${id}`} {...props} />
         <style jsx>{``}</style>
       </>
     );

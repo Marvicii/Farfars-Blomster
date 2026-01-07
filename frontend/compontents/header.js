@@ -61,7 +61,7 @@ export default function Header() {
   return (
     <>
       <header>
-        <Link href='/' id='headerLogo'>
+        <Link href='/dashboard' id='headerLogo'>
           <p>
             Farfars
             <br />
@@ -127,12 +127,21 @@ export default function Header() {
             <hr />
           </Link>
           <Link
-            href='/kontakt'
-            className={router.pathname === "/kontakt" ? "active" : ""}
+            href='/kontakt_os'
+            className={router.pathname === "/kontakt_os" ? "active" : ""}
           >
             {user ? "Kontakt info" : "Kontakt"}
             <hr />
           </Link>
+          {user ? (
+            <Link
+              href='/orders'
+              className={router.pathname === "/orders" ? "active" : ""}
+            >
+              Ordrer
+              <hr />
+            </Link>
+          ) : null}
           <Link
             href='/kurv'
             className={router.pathname === "/kurv" ? "active" : ""}
@@ -286,7 +295,7 @@ export default function Header() {
             transition: all 0.3s ease-in-out;
           }
           nav a.active {
-            color: ${decorationColors.DarkDecoration};
+            color: ${interactable.btn_hover};
             cursor: default;
             text-shadow: 0 0 0.2rem rgba(0, 0, 0, 0.3) inset;
           }

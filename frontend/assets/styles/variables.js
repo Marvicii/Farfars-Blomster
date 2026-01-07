@@ -8,18 +8,18 @@ export const logo = {
 };
 
 export const headerFooter = {
-  bg_color_1: "#BCE9D1",
-  bg_color_2: "#AEE5C8",
-  bg_color_3: "#9FDDBC",
-  bg_color_4: "#91D4B0",
+  bg_color_1: "#cfeedeff",
+  bg_color_2: "#BCE9D1",
+  bg_color_3: "#AEE5C8",
+  bg_color_4: "#9FDDBC",
 };
 
 export const text = {
   textColors: "#101010",
   altTextColors: "#F2F2F2",
   breadtext: "1rem",
-  headingtext: "1.5rem",
-  subheadingtext: "1.125rem",
+  headingtext: "2rem",
+  subheadingtext: "1.5rem",
 };
 
 export const interactable = {
@@ -28,9 +28,11 @@ export const interactable = {
 };
 
 export const backgroundColors = {
-  whiteBackground: "#E4F5EC",
-  LightBackground: "#DAF5E7",
-  MidBackground: "#BCE9D1",
+  actuallyWhite: "#f9f9f9ff",
+  whiteBackground: "#f1f9f5ff",
+  LightBackground: "#eefff7ff",
+  MidBackground: "#c2e8d4ff",
+  radiantBackground: "radial-gradient(circle, #93E5B9, #5FA780)",
 };
 
 export const decorationColors = {
@@ -40,5 +42,5 @@ export const decorationColors = {
 
 export const errorColors = {
   errorBackground: "#E98284",
-  errorHover: "#DE797A",
+  errorHover: "#cf6b6dff",
 };

@@ -4,6 +4,7 @@ import Header from "../compontents/header";
 import Footer from "../compontents/footer";
 import { useEffect, useState } from "react";
 import { storeInformationAPI } from "../services/api";
+import { text } from "../assets/styles/variables";
 
 export default function App({ Component, pageProps }) {
   const [storeInfo, setStoreInfo] = useState(null);
@@ -113,6 +114,12 @@ export default function App({ Component, pageProps }) {
         <Component {...pageProps} />
       </main>
       <Footer />
+      <style jsx global>{`
+        h1 {
+          font-size: ${text.headingtext};
+          line-height: 1.2;
+        }
+      `}</style>
     </div>
   );
 }

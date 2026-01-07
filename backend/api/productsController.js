@@ -1,49 +1,117 @@
 import express from "express";
 import { AppDataSource } from "../db/typeorm.js";
-import { authenticate, requireRole } from "../middleware/authMiddleware.js"; // Auth guard helpers
+import { authenticate, requireRole } from "../middleware/authMiddleware.js";
+import { upload } from "../middleware/uploadMiddleware.js";
+import { processImage, deleteImages } from "../middleware/imageProcessor.js";
 
 const router = express.Router();
 
-// Get all products
+const parseIntArray = (value) => {
+  if (!value) return [];
+  if (Array.isArray(value))
+    return value.map((v) => parseInt(v, 10)).filter((v) => !isNaN(v));
+
+  // Support comma-separated query strings (e.g., "1,2,3")
+  if (typeof value === "string" && value.includes(",")) {
+    return value
+      .split(",")
+      .map((v) => parseInt(v.trim(), 10))
+      .filter((v) => !isNaN(v));
+  }
+
+  try {
+    const parsed = JSON.parse(value);
+    if (Array.isArray(parsed)) {
+      return parsed.map((v) => parseInt(v, 10)).filter((v) => !isNaN(v));
+    }
+  } catch (e) {
+    return [];
+  }
+  return [];
+};
+
+// Get all products with optional sorting, event filtering, and search
 router.get("/", async (req, res) => {
   try {
+    const { sort, events, search } = req.query;
+    const eventFilter = parseIntArray(events);
+    const searchTerm = (search || "").toString().trim().toLowerCase();
+
     const products = await AppDataSource.getRepository("Product").find();
-    console.log(`Fetched ${products.length} products`);
-    res.json(products);
+
+    const minPrice = (arr) => {
+      const nums = (arr || [])
+        .map((n) => parseInt(n, 10))
+        .filter((n) => !isNaN(n));
+      return nums.length ? Math.min(...nums) : Infinity;
+    };
+
+    const maxPrice = (arr) => {
+      const nums = (arr || [])
+        .map((n) => parseInt(n, 10))
+        .filter((n) => !isNaN(n));
+      return nums.length ? Math.max(...nums) : -Infinity;
+    };
+
+    let result = products;
+
+    if (eventFilter.length) {
+      result = result.filter((p) => {
+        const ev = Array.isArray(p.events) ? p.events : [];
+        return ev.some((e) => eventFilter.includes(e));
+      });
+    }
+
+    if (searchTerm) {
+      result = result.filter((p) => {
+        const name = (p.name || "").toLowerCase();
+        const description = (p.description || "").toLowerCase();
+        return name.includes(searchTerm) || description.includes(searchTerm);
+      });
+    }
+
+    if (sort) {
+      switch (sort) {
+        case "newest":
+          result = result.sort(
+            (a, b) => new Date(b.created_at) - new Date(a.created_at)
+          );
+          break;
+        case "oldest":
+          result = result.sort(
+            (a, b) => new Date(a.created_at) - new Date(b.created_at)
+          );
+          break;
+        case "cheapest":
+          result = result.sort(
+            (a, b) => minPrice(a.price_points) - minPrice(b.price_points)
+          );
+          break;
+        case "most_expensive":
+          result = result.sort(
+            (a, b) => maxPrice(b.price_points) - maxPrice(a.price_points)
+          );
+          break;
+        default:
+          break;
+      }
+    }
+
+    res.json(result);
   } catch (err) {
     console.error("Error fetching products:", err.message);
-    console.error("Full error:", err);
     res.status(500).json({ error: err.message || "Failed to fetch products" });
   }
 });
 
-// Get event names (must be before /:id route to avoid route collision)
+// Get event names (unique)
 router.get("/event_names", async (req, res) => {
   try {
-    // Fetch all products from database
     const products = await AppDataSource.getRepository("Product").find();
-
-    // Collect all event IDs from products
-    const allEvents = products
-      .map((p) => p.events || []) // Extract events array from each product
-      .flat(); // Flatten nested arrays into single array
-
-    // Get unique event names using Set
-    const uniqueEvents = [...new Set(allEvents)];
-
-    // If no events found, return default options
-    if (uniqueEvents.length === 0) {
-      const defaultEvents = [
-        "Bryllup",
-        "Begravelse",
-        "Jubilæum",
-        "Tak for hjælpen",
-      ];
-      return res.json(defaultEvents);
-    }
-
-    // Return sorted unique events array (alphabetically for strings)
-    res.json(uniqueEvents.sort());
+    const allEvents = products.map((p) => p.events || []).flat();
+    const defaults = ["Bryllup", "Begravelse", "Jubilæum", "Tak for hjælpen"];
+    const uniqueEvents = [...new Set([...defaults, ...allEvents])].sort();
+    res.json(uniqueEvents);
   } catch (err) {
     console.error("Error fetching event names:", err.message);
     res
@@ -56,63 +124,158 @@ router.get("/event_names", async (req, res) => {
 router.get("/:id", async (req, res) => {
   try {
     const product = await AppDataSource.getRepository("Product").findOneBy({
-      id: parseInt(req.params.id),
+      id: parseInt(req.params.id, 10),
     });
-    if (!product) {
-      return res.status(404).json({ error: "Product not found" });
-    }
+    if (!product) return res.status(404).json({ error: "Product not found" });
     res.json(product);
   } catch (err) {
     res.status(500).json({ error: "Failed to fetch product" });
   }
 });
 
-// Create a new product
-router.post("/", authenticate, requireRole("admin"), async (req, res) => {
-  // Admin-only product creation
-  try {
-    const { name, description, max_price, min_price, added_product } = req.body;
-    const product = AppDataSource.getRepository("Product").create({
-      name,
-      description,
-      max_price,
-      min_price,
-      added_product: added_product || [],
-    });
-    const saved = await AppDataSource.getRepository("Product").save(product);
-    res.status(201).json(saved);
-  } catch (err) {
-    res.status(500).json({ error: "Failed to create product" });
-  }
-});
+// Create product
+router.post(
+  "/",
+  authenticate,
+  requireRole("admin"),
+  upload.array("images", 6),
+  async (req, res) => {
+    try {
+      const { name, description, price_points, events, added_product } =
+        req.body;
 
-// Update a product by ID
-router.put("/:id", authenticate, requireRole("admin"), async (req, res) => {
-  // Admin-only product updates
-  try {
-    const { name, description, max_price, min_price, added_product } = req.body;
-    await AppDataSource.getRepository("Product").update(
-      { id: parseInt(req.params.id) },
-      { name, description, max_price, min_price, added_product }
-    );
-    const product = await AppDataSource.getRepository("Product").findOneBy({
-      id: parseInt(req.params.id),
-    });
-    res.json(product);
-  } catch (err) {
-    res.status(500).json({ error: "Failed to update product" });
-  }
-});
+      if (!name) return res.status(400).json({ error: "Name is required" });
+      if (!req.files || req.files.length === 0) {
+        return res
+          .status(400)
+          .json({ error: "At least one image is required" });
+      }
 
-// Delete a product by ID
+      // Process all uploaded images
+      const imageProcessPromises = req.files.map((file, index) =>
+        processImage(file.buffer, `product_${Date.now()}_${index}`)
+      );
+
+      const processedImages = await Promise.all(imageProcessPromises);
+
+      // Use first image as thumbnail, collect all original URLs
+      const thumbnail_url = processedImages[0].thumbnail;
+      const image_urls = processedImages.map((img) => img.original);
+
+      const productRepo = AppDataSource.getRepository("Product");
+      const product = productRepo.create({
+        name,
+        description,
+        price_points: parseIntArray(price_points),
+        events: Array.isArray(events)
+          ? events
+          : typeof events === "string"
+          ? JSON.parse(events)
+          : [],
+        added_product: parseIntArray(added_product),
+        thumbnail_url,
+        image_urls,
+      });
+
+      const saved = await productRepo.save(product);
+      res.status(201).json(saved);
+    } catch (err) {
+      console.error("Failed to create product", err);
+      res
+        .status(500)
+        .json({ error: err.message || "Failed to create product" });
+    }
+  }
+);
+
+// Update product
+router.put(
+  "/:id",
+  authenticate,
+  requireRole("admin"),
+  upload.array("images", 6),
+  async (req, res) => {
+    try {
+      const { name, description, price_points, events, added_product } =
+        req.body;
+      const productRepo = AppDataSource.getRepository("Product");
+      const existing = await productRepo.findOneBy({
+        id: parseInt(req.params.id, 10),
+      });
+      if (!existing)
+        return res.status(404).json({ error: "Product not found" });
+
+      const updateData = {
+        ...(name && { name }),
+        ...(description && { description }),
+      };
+
+      if (price_points !== undefined)
+        updateData.price_points = parseIntArray(price_points);
+      if (events !== undefined)
+        updateData.events = Array.isArray(events)
+          ? events
+          : typeof events === "string"
+          ? JSON.parse(events)
+          : [];
+      if (added_product !== undefined)
+        updateData.added_product = parseIntArray(added_product);
+
+      // Handle new image uploads
+      if (req.files && req.files.length > 0) {
+        // Delete old images
+        const oldImages = Array.isArray(existing.image_urls)
+          ? existing.image_urls
+          : [];
+        await deleteImages(oldImages);
+
+        // Process new images
+        const imageProcessPromises = req.files.map((file, index) =>
+          processImage(
+            file.buffer,
+            `product_${existing.id}_${Date.now()}_${index}`
+          )
+        );
+
+        const processedImages = await Promise.all(imageProcessPromises);
+
+        updateData.thumbnail_url = processedImages[0].thumbnail;
+        updateData.image_urls = processedImages.map((img) => img.original);
+      }
+
+      const saved = await productRepo.save({ ...existing, ...updateData });
+      res.json(saved);
+    } catch (err) {
+      console.error("Failed to update product", err);
+      res
+        .status(500)
+        .json({ error: err.message || "Failed to update product" });
+    }
+  }
+);
+
+// Delete product
 router.delete("/:id", authenticate, requireRole("admin"), async (req, res) => {
-  // Admin-only product deletes
   try {
-    await AppDataSource.getRepository("Product").delete({
-      id: parseInt(req.params.id),
+    const productRepo = AppDataSource.getRepository("Product");
+    const product = await productRepo.findOneBy({
+      id: parseInt(req.params.id, 10),
+    });
+
+    if (product) {
+      // Delete associated images
+      const images = Array.isArray(product.image_urls)
+        ? product.image_urls
+        : [];
+      await deleteImages(images);
+    }
+
+    await productRepo.delete({
+      id: parseInt(req.params.id, 10),
     });
     res.json({ message: "Product deleted" });
   } catch (err) {
+    console.error("Failed to delete product", err);
     res.status(500).json({ error: "Failed to delete product" });
   }
 });

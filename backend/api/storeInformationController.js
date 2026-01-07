@@ -43,6 +43,26 @@ const upload = multer({
   },
 });
 
+// Validate email format
+const isValidEmail = (email) => {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return emailRegex.test(email);
+};
+
+// Validate that content is not empty or just whitespace
+const isValidContent = (content) => {
+  return content && content.trim().length > 0;
+};
+
+// Simple HTML sanitization - strips all HTML tags
+const sanitizeHTML = (text) => {
+  if (!text) return text;
+  // Remove script tag content first, then remove all tags
+  return text
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
+    .replace(/<[^>]*>/g, "");
+};
+
 // get opening hours and store information
 router.get("/basic", async (req, res) => {
   try {
@@ -164,5 +184,82 @@ router.put(
     }
   }
 );
+
+// POST /api/contact - Submit a contact form
+router.post("/contact", async (req, res) => {
+  try {
+    const { email, title, contents } = req.body;
+
+    // Validate email field
+    if (!email) {
+      return res.status(400).json({ error: "Email er påkrævet" });
+    }
+
+    if (!isValidEmail(email)) {
+      return res.status(400).json({ error: "Ugyldig email format" });
+    }
+
+    // Validate title field
+    if (!title || !isValidContent(title)) {
+      return res.status(400).json({ error: "Titel er påkrævet" });
+    }
+
+    if (title.length > 200) {
+      return res
+        .status(400)
+        .json({ error: "Titel må ikke være længere end 200 tegn" });
+    }
+
+    // Validate contents field
+    if (!contents || !isValidContent(contents)) {
+      return res.status(400).json({ error: "Besked indhold er påkrævet" });
+    }
+
+    if (contents.length > 5000) {
+      return res
+        .status(400)
+        .json({ error: "Besked må ikke være længere end 5000 tegn" });
+    }
+
+    // Check for URL patterns in contents (block spam)
+    const urlPattern = /(http|https|ftp):\/\/[^\s]+/gi;
+    if (urlPattern.test(contents)) {
+      return res.status(400).json({
+        error: "Linke er ikke tilladt i besked indhold",
+      });
+    }
+
+    // Sanitize HTML from title and contents to prevent XSS
+    const sanitizedTitle = sanitizeHTML(title);
+    const sanitizedContents = sanitizeHTML(contents);
+
+    // TODO: Log the contact form submission or save to database
+    // Example (when database schema is ready):
+    // const contact = await AppDataSource.getRepository("Contact").save({
+    //   email,
+    //   title: sanitizedTitle,
+    //   contents: sanitizedContents,
+    //   createdAt: new Date(),
+    // });
+
+    // TODO: Send email notification to store admin
+    // Example (when email service is set up):
+    // await sendEmailNotification(email, sanitizedTitle, sanitizedContents);
+
+    console.log("✅ Contact form submission:", {
+      email,
+      title: sanitizedTitle,
+    });
+
+    return res.status(200).json({
+      message: "Din besked er modtaget. Vi vender tilbage snart!",
+    });
+  } catch (err) {
+    console.error("❌ Contact form error:", err);
+    return res.status(500).json({
+      error: "Der skete en fejl ved behandling af din besked",
+    });
+  }
+});
 
 export default router;

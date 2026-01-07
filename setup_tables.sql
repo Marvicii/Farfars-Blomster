@@ -1,11 +1,14 @@
 CREATE TABLE products (
     id SERIAL PRIMARY KEY,
-    thumbnail_url TEXT,
     name VARCHAR(255) NOT NULL,
     description TEXT,
     price_points INTEGER[] DEFAULT '{}',
     events INTEGER[] DEFAULT '{}',
     added_product INTEGER[] DEFAULT '{}',
+    image_url TEXT,
+    thumbnail_url TEXT,
+    image_urls JSONB DEFAULT '[]',
+    thumbnail_urls JSONB DEFAULT '[]',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -42,6 +45,8 @@ CREATE TABLE store_info (
     opening_hours JSONB DEFAULT '{}',
     facebook_url TEXT,
     instagram_url TEXT,
+    tiktok_url TEXT,
+    twitter_url TEXT,
     description TEXT,
     store_image_url TEXT,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP

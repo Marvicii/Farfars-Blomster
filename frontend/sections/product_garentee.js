@@ -115,6 +115,7 @@ export default function Garentee() {
           width: 100%;
           height: auto;
           position: absolute;
+          opacity: 0.5;
           z-index: 0;
           left: 0;
           top: 0;

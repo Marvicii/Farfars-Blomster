@@ -40,14 +40,15 @@ app.use(
   "/uploads/general",
   express.static(path.join(__dirname, "uploads/general"))
 );
+app.use(
+  "/uploads/products",
+  express.static(path.join(__dirname, "uploads/products"))
+);
 
 app.use("/api/products", productsController);
 app.use("/api/store-information", storeInformationController);
 app.use("/api/auth", authController); // Login/register/logout/me
 app.use("/api/orders", ordersController); // Admin order operations
-
-// Example: app.use("/api/products", productsController);
-
 async function startServer() {
   try {
     await initializeDatabase();
