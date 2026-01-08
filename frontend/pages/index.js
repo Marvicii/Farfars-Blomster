@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect } from "react";
+import Head from "next/head";
 import Button from "../compontents/button";
 import Garentee from "../sections/product_garentee";
 import StoreInformation from "../sections/store_information";
@@ -42,6 +43,25 @@ export default function Home() {
 
   return (
     <>
+      <Head>
+        <title>Farfars Blomster | Blomster i Ringsted</title>
+        <meta
+          name='description'
+          content='Din lokale blomsterbutik i Ringsted med stort udvalg af buketter, planter og gaver – personlig service og levering.'
+        />
+        <meta property='og:type' content='website' />
+        <meta property='og:title' content='Farfars Blomster' />
+        <meta
+          property='og:description'
+          content='Stort udvalg af buketter og gaveidéer. Levering i Ringsted kommune.'
+        />
+        {store_image_url && (
+          <meta property='og:image' content={store_image_url} />
+        )}
+        {process.env.NEXT_PUBLIC_SITE_URL && (
+          <link rel='canonical' href={process.env.NEXT_PUBLIC_SITE_URL} />
+        )}
+      </Head>
       <section id='introduction'>
         <div id='ImageContainer'>
           <img

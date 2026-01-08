@@ -1,14 +1,15 @@
 module.exports = {
-  testEnvironment: 'node',
+  testEnvironment: "jsdom",
+  setupFilesAfterEnv: ["<rootDir>/jest.setup.js"],
   transform: {
-    '^.+\\.js$': 'babel-jest',
+    "^.+\\.js$": "babel-jest",
   },
-  testMatch: ['**/__tests__/unit/**/*.test.js'],
+  testMatch: ["**/__tests__/unit/**/*.test.js"],
   collectCoverageFrom: [
-    'services/**/*.js',
-    'pages/**/*.js',
-    'components/**/*.js',
-    '!**/__tests__/**',
-    '!**/node_modules/**',
+    "services/**/*.js",
+    "pages/**/*.js",
+    "components/**/*.js",
+    "!**/__tests__/**",
+    "!**/node_modules/**",
   ],
 };

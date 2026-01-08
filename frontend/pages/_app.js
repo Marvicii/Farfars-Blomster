@@ -109,8 +109,11 @@ export default function App({ Component, pageProps }) {
           rel='stylesheet'
         />
       </Head>
+      <a href='#main-content' className='skip-link'>
+        Gå til indhold
+      </a>
       <Header />
-      <main>
+      <main id='main-content'>
         <Component {...pageProps} />
       </main>
       <Footer />
@@ -118,6 +121,25 @@ export default function App({ Component, pageProps }) {
         h1 {
           font-size: ${text.headingtext};
           line-height: 1.2;
+        }
+        .skip-link {
+          position: absolute;
+          left: -10000px;
+          top: auto;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+        }
+        .skip-link:focus {
+          left: 1rem;
+          top: 1rem;
+          width: auto;
+          height: auto;
+          background: white;
+          padding: 0.5rem 1rem;
+          border-radius: 0.5rem;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+          z-index: 1000;
         }
       `}</style>
     </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Head from "next/head";
 import { useRouter } from "next/router";
 import { API_BASE_URL } from "../services/api";
 
@@ -58,6 +59,9 @@ export default function Dashboard() {
 
   return (
     <section>
+      <Head>
+        <meta name='robots' content='noindex, nofollow' />
+      </Head>
       <h1>Dashboard</h1>
       <p>Welcome, {user.name}!</p>
       <p>Email: {user.email}</p>
