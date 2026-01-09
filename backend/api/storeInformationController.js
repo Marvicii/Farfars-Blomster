@@ -102,6 +102,53 @@ router.get("/social-medias", async (req, res) => {
   }
 });
 
+// Fetch last 2 Facebook posts
+router.get("/facebook-posts", async (req, res) => {
+  try {
+    const FACEBOOK_PAGE_ID = "100094625834548";
+    const FACEBOOK_ACCESS_TOKEN = process.env.FACEBOOK_ACCESS_TOKEN;
+
+    if (!FACEBOOK_ACCESS_TOKEN) {
+      return res.status(500).json({
+        error: "Facebook access token not configured",
+      });
+    }
+
+    const url = `https://graph.facebook.com/v18.0/${FACEBOOK_PAGE_ID}/posts?fields=id,message,created_time,permalink_url,picture,type&limit=2&access_token=${FACEBOOK_ACCESS_TOKEN}`;
+
+    const response = await fetch(url);
+    const data = await response.json();
+
+    if (data.error) {
+      return res.status(400).json({
+        error: "Failed to fetch Facebook posts",
+        details: data.error.message,
+      });
+    }
+
+    // Format the posts
+    const posts = (data.data || []).map((post) => ({
+      id: post.id,
+      message: post.message || "",
+      createdTime: post.created_time,
+      permaLink: post.permalink_url,
+      picture: post.picture,
+      type: post.type,
+    }));
+
+    res.json({
+      success: true,
+      posts: posts,
+    });
+  } catch (error) {
+    console.error("Error fetching Facebook posts:", error);
+    res.status(500).json({
+      error: "Internal server error",
+      message: error.message,
+    });
+  }
+});
+
 // update store information (admin only)
 router.put(
   "/update",

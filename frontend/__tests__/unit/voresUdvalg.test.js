@@ -1,9 +1,9 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import VoresUdvalg from "../../pages/vores_udvalg";
+import VoresUdvalg from "../../pages/products";
 import { productsAPI } from "../../services/api";
 
 jest.mock("next/router", () => ({
-  useRouter: () => ({ query: {}, asPath: "/vores_udvalg" }),
+  useRouter: () => ({ query: {}, asPath: "/products" }),
 }));
 
 jest.mock("../../services/api", () => ({

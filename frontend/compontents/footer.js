@@ -204,6 +204,7 @@ export default function Footer() {
           padding: 0.8rem 1.3rem;
           width: fit-content;
           z-index: 10;
+          margin: 0;
           display: block;
         }
         #footerLogo:hover {

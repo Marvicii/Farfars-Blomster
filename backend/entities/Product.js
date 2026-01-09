@@ -25,7 +25,7 @@ export const ProductSchema = new EntitySchema({
       nullable: true,
     },
     events: {
-      type: "int",
+      type: "text",
       array: true,
       default: "'{}'",
       nullable: true,
@@ -42,16 +42,13 @@ export const ProductSchema = new EntitySchema({
       default: "CURRENT_TIMESTAMP",
     },
     thumbnail_url: {
-      type: "int",
-      array: true,
-      default: "'{}'",
-      nullable: false,
+      type: "text",
+      nullable: true,
     },
     image_urls: {
-      type: "int",
-      array: true,
-      default: "'{}'",
+      type: "jsonb",
       nullable: true,
+      default: "'[]'",
     },
   },
 });

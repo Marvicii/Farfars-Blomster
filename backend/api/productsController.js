@@ -9,23 +9,80 @@ const router = express.Router();
 const parseIntArray = (value) => {
   if (!value) return [];
   if (Array.isArray(value))
-    return value.map((v) => parseInt(v, 10)).filter((v) => !isNaN(v));
-
-  // Support comma-separated query strings (e.g., "1,2,3")
-  if (typeof value === "string" && value.includes(",")) {
     return value
-      .split(",")
-      .map((v) => parseInt(v.trim(), 10))
-      .filter((v) => !isNaN(v));
+      .map((v) => parseInt(v, 10))
+      .filter((v) => !isNaN(v))
+      .sort((a, b) => a - b);
+
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+
+    // Check for JSON array format FIRST
+    if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) {
+          return parsed
+            .map((v) => parseInt(v, 10))
+            .filter((v) => !isNaN(v))
+            .sort((a, b) => a - b);
+        }
+      } catch (e) {
+        return [];
+      }
+    }
+
+    // Then support comma-separated query strings (e.g., "1,2,3")
+    if (trimmed.includes(",")) {
+      return trimmed
+        .split(",")
+        .map((v) => parseInt(v.trim(), 10))
+        .filter((v) => !isNaN(v))
+        .sort((a, b) => a - b);
+    }
+
+    // Try to parse as single integer
+    const single = parseInt(trimmed, 10);
+    if (!isNaN(single)) {
+      return [single];
+    }
   }
 
-  try {
-    const parsed = JSON.parse(value);
-    if (Array.isArray(parsed)) {
-      return parsed.map((v) => parseInt(v, 10)).filter((v) => !isNaN(v));
+  return [];
+};
+
+// Parse text array inputs robustly: array, JSON string, comma-separated string
+const parseTextArray = (value) => {
+  if (!value) return [];
+  if (Array.isArray(value)) {
+    return value
+      .map((v) => (v ?? "").toString().trim())
+      .filter((v) => v.length > 0);
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    // If it's a JSON array string
+    if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) {
+          return parsed
+            .map((v) => (v ?? "").toString().trim())
+            .filter((v) => v.length > 0);
+        }
+      } catch (e) {
+        // fall through to CSV parsing
+      }
     }
-  } catch (e) {
-    return [];
+    // Comma-separated string
+    if (trimmed.includes(",")) {
+      return trimmed
+        .split(",")
+        .map((v) => v.trim())
+        .filter((v) => v.length > 0);
+    }
+    // Single string
+    return trimmed.length ? [trimmed] : [];
   }
   return [];
 };
@@ -167,11 +224,7 @@ router.post(
         name,
         description,
         price_points: parseIntArray(price_points),
-        events: Array.isArray(events)
-          ? events
-          : typeof events === "string"
-          ? JSON.parse(events)
-          : [],
+        events: parseTextArray(events),
         added_product: parseIntArray(added_product),
         thumbnail_url,
         image_urls,
@@ -196,8 +249,14 @@ router.put(
   upload.array("images", 6),
   async (req, res) => {
     try {
-      const { name, description, price_points, events, added_product } =
-        req.body;
+      const {
+        name,
+        description,
+        price_points,
+        events,
+        added_product,
+        keep_images,
+      } = req.body;
       const productRepo = AppDataSource.getRepository("Product");
       const existing = await productRepo.findOneBy({
         id: parseInt(req.params.id, 10),
@@ -212,24 +271,33 @@ router.put(
 
       if (price_points !== undefined)
         updateData.price_points = parseIntArray(price_points);
-      if (events !== undefined)
-        updateData.events = Array.isArray(events)
-          ? events
-          : typeof events === "string"
-          ? JSON.parse(events)
-          : [];
+      if (events !== undefined) updateData.events = parseTextArray(events);
       if (added_product !== undefined)
         updateData.added_product = parseIntArray(added_product);
 
-      // Handle new image uploads
-      if (req.files && req.files.length > 0) {
-        // Delete old images
-        const oldImages = Array.isArray(existing.image_urls)
-          ? existing.image_urls
-          : [];
-        await deleteImages(oldImages);
+      // Handle images
+      let keptImages = [];
+      try {
+        keptImages = keep_images ? JSON.parse(keep_images) : [];
+      } catch (e) {
+        console.warn("Failed to parse keep_images", e);
+      }
 
-        // Process new images
+      const oldImages = Array.isArray(existing.image_urls)
+        ? existing.image_urls
+        : [];
+
+      // Delete images that are not in keep_images
+      const imagesToDelete = oldImages.filter(
+        (url) => !keptImages.includes(url)
+      );
+      if (imagesToDelete.length > 0) {
+        await deleteImages(imagesToDelete);
+      }
+
+      // Process new images
+      let newImageUrls = [];
+      if (req.files && req.files.length > 0) {
         const imageProcessPromises = req.files.map((file, index) =>
           processImage(
             file.buffer,
@@ -238,9 +306,18 @@ router.put(
         );
 
         const processedImages = await Promise.all(imageProcessPromises);
+        newImageUrls = processedImages.map((img) => img.original);
+      }
 
-        updateData.thumbnail_url = processedImages[0].thumbnail;
-        updateData.image_urls = processedImages.map((img) => img.original);
+      // Combine kept images with new images
+      const allImages = [...keptImages, ...newImageUrls];
+
+      if (allImages.length > 0) {
+        updateData.image_urls = allImages;
+        updateData.thumbnail_url = allImages[0].replace(
+          "/original/",
+          "/thumbnail/"
+        );
       }
 
       const saved = await productRepo.save({ ...existing, ...updateData });

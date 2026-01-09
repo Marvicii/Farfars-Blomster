@@ -1,5 +1,9 @@
 import Link from "next/link";
-import { interactable, text } from "../assets/styles/variables";
+import {
+  interactable,
+  text,
+  backgroundColors,
+} from "../assets/styles/variables";
 import Button from "./button.js";
 
 export default function Card({
@@ -9,6 +13,7 @@ export default function Card({
   price,
   imageHref,
   id,
+  isAdmin,
   ...props
 }) {
   if (type === "introduction") {
@@ -17,19 +22,76 @@ export default function Card({
         <img src={imageHref} alt={title} />
         <h4>{title}</h4>
         <p>{mainText}</p>
-        <Button btnText={title} href={"/vores_udvalg"} {...props} />
+        <Button btnText={title} href={"/products"} {...props} />
         <style jsx>{``}</style>
       </>
     );
   } else if (type === "productCard") {
+    const buttonText = isAdmin ? "Rediger produkt" : "Se mere";
+    const buttonHref = isAdmin ? `/product/edit/${id}` : `/product/${id}`;
+
     return (
       <>
-        {imageHref && <img src={imageHref} alt={title} />}
-        <h4>{title}</h4>
-        <p>{mainText}</p>
-        {price && <p>{price}</p>}
-        <Button btnText={"Se mere"} href={`/product/${id}`} {...props} />
-        <style jsx>{``}</style>
+        <div className='cardContainer'>
+          {imageHref && <img src={imageHref} alt={title} />}
+          <h4>{title}</h4>
+          {price && <p>{price}</p>}
+          <Button btnText={buttonText} href={buttonHref} {...props} />
+        </div>
+        <style jsx>{`
+          .cardContainer {
+            display: flex;
+            justify-content: space-evenly;
+            flex-direction: column;
+            z-index: 2;
+            position: relative;
+            background: ${backgroundColors.LightBackground};
+            height: 100%;
+            min-height: fit-content;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            gap: 0.75rem;
+            border-radius: 1rem;
+            overflow: hidden;
+          }
+          .cardContainer img {
+            width: 100%;
+            height: auto;
+            max-height: 25vh;
+            object-fit: cover;
+            object-position: center;
+          }
+          .cardContainer h4,
+          .cardContainer p {
+            width: 80%;
+            margin: 0 auto;
+          }
+
+          .cardContainer .btn {
+            display: block;
+            width: fit-content;
+            margin: 0 auto 1rem auto;
+            padding: 0.5rem 1rem;
+            border-radius: 5rem;
+            background: ${interactable.btn_main};
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            color: ${text.textColors};
+            text-align: center;
+          }
+          .btn:hover {
+            background: ${interactable.btn_hover};
+            color: ${text.altTextColors};
+            transform: translateY(-0.1rem);
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.25);
+          }
+
+          @media (max-width: 640px) {
+            .cardContainer .btn {
+              padding: 0.4rem 0.8rem;
+            }
+          }
+        `}</style>
       </>
     );
   }

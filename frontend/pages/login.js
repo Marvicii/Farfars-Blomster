@@ -242,7 +242,7 @@ export default function LoginPage() {
         .popupMsg {
           animation: fadeIn 0.25s ease-in-out;
           overflow: hidden;
-          border-radius: 0.2rem;
+          border-radius: 0.5rem;
           padding: 0.5rem 1rem;
           z-index: 1;
           height: fit-content;

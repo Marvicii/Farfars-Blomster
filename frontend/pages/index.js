@@ -108,7 +108,7 @@ export default function Home() {
             ...eller er der noget helt andet du leder efter, kan du se hele
             vores udvalg.
           </p>
-          <Button btnText='Se hele vores udvalg' href='/vores_udvalg' />
+          <Button btnText='Se hele vores udvalg' href='/products' />
         </div>
       </section>
 

@@ -1,7 +1,9 @@
 import jwt from "jsonwebtoken"; // JSON Web Token library for signing/verifying tokens
 import { AppDataSource } from "../db/typeorm.js"; // TypeORM data source to fetch users
 
-const JWT_SECRET = process.env.JWT_SECRET; // Secret used to sign and verify JWTs
+function getJwtSecret() {
+  return process.env.JWT_SECRET; // Read at request-time to avoid stale env
+}
 
 function extractToken(req) {
   const header = req.headers.authorization; // Read Authorization header
@@ -16,6 +18,7 @@ function extractToken(req) {
 
 export async function authenticate(req, res, next) {
   try {
+    const JWT_SECRET = getJwtSecret();
     if (!JWT_SECRET) {
       return res.status(500).json({ error: "JWT_SECRET not configured" }); // Fail fast if secret missing
     }
@@ -45,6 +48,7 @@ export async function authenticate(req, res, next) {
 
 export async function attachUser(req, res, next) {
   try {
+    const JWT_SECRET = getJwtSecret();
     if (!JWT_SECRET) {
       req.user = null; // Secret missing means we cannot decode tokens
       return next();

@@ -2,6 +2,14 @@ import { useState, useEffect } from "react";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { productsAPI, API_BASE_URL } from "../../services/api";
+import Garentee from "../../sections/product_garentee";
+import {
+  decorationColors,
+  errorColors,
+  backgroundColors,
+  interactable,
+  text,
+} from "../../assets/styles/variables";
 
 export default function ProductDetail() {
   const router = useRouter();
@@ -9,6 +17,60 @@ export default function ProductDetail() {
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [relatedProducts, setRelatedProducts] = useState([]);
+  const [selectedPrice, setSelectedPrice] = useState(null);
+  const [customerNotes, setCustomerNotes] = useState("");
+  const [selectedAddOns, setSelectedAddOns] = useState(new Set());
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    if (id) {
+      fetchProduct();
+    }
+  }, [id]);
+
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth <= 640;
+      setIsMobile(mobile);
+      moveTilkøb(mobile);
+    };
+
+    // Check on mount
+    handleResize();
+
+    // Listen for resize
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  useEffect(() => {
+    if (product && relatedProducts.length > 0) {
+      // Run initial DOM manipulation after product data loads
+      const mobile = window.innerWidth <= 640;
+      moveTilkøb(mobile);
+    }
+  }, [product, relatedProducts]);
+
+  const moveTilkøb = (mobile) => {
+    const tilkøbSection = document.querySelector(".tilkøb-section");
+    const mediaSection = document.querySelector(".media");
+    const notesSection = document.querySelector(".notes");
+
+    if (!tilkøbSection || !mediaSection || !notesSection) return;
+
+    if (mobile) {
+      // Move after .notes
+      notesSection.parentNode.insertBefore(
+        tilkøbSection,
+        notesSection.nextSibling
+      );
+    } else {
+      // Move back to .media
+      mediaSection.appendChild(tilkøbSection);
+    }
+  };
 
   useEffect(() => {
     if (id) {
@@ -21,12 +83,51 @@ export default function ProductDetail() {
       setLoading(true);
       const data = await productsAPI.getById(id);
       setProduct(data);
+
+      // Set default selected price
+      if (data.price_points && data.price_points.length > 0) {
+        setSelectedPrice(data.price_points[0]);
+      }
+
+      // Load related products if added_product IDs exist
+      if (data.added_product && data.added_product.length > 0) {
+        try {
+          const allProducts = await productsAPI.getAll();
+          const related = allProducts.filter((p) =>
+            data.added_product.includes(p.id)
+          );
+          setRelatedProducts(related);
+        } catch (err) {
+          console.error("Failed to load related products", err);
+        }
+      }
+
       setError(null);
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
+  };
+
+  const toggleAddOn = (id) => {
+    const newSet = new Set(selectedAddOns);
+    if (newSet.has(id)) {
+      newSet.delete(id);
+    } else {
+      newSet.add(id);
+    }
+    setSelectedAddOns(newSet);
+  };
+
+  const handleAddToCart = () => {
+    console.log({
+      productId: product.id,
+      selectedPrice,
+      customerNotes,
+      selectedAddOns: Array.from(selectedAddOns),
+    });
+    // TODO: Add to cart logic
   };
 
   if (loading) return <div>Loading...</div>;
@@ -97,7 +198,7 @@ export default function ProductDetail() {
                   position: 2,
                   name: "Vores udvalg",
                   item: process.env.NEXT_PUBLIC_SITE_URL
-                    ? `${process.env.NEXT_PUBLIC_SITE_URL}/vores_udvalg`
+                    ? `${process.env.NEXT_PUBLIC_SITE_URL}/products`
                     : "",
                 },
                 {
@@ -113,44 +214,463 @@ export default function ProductDetail() {
           }}
         />
       </Head>
-      <main>
-        <button onClick={() => router.back()}>← Tilbage</button>
 
-        <h1>{product.name}</h1>
+      <section className='product-detail'>
+        <button onClick={() => router.back()} className='btn-ghost'>
+          <span className='back-icon' aria-hidden='true'>
+            &lt;
+          </span>
+          Tilbage
+        </button>
 
-        {product.image_urls && product.image_urls.length > 0 && (
-          <div>
-            {product.image_urls.map((url, idx) => (
+        <aside className='media'>
+          {product.image_urls && product.image_urls.length > 0 && (
+            <figure className='product-image'>
               <img
-                key={idx}
-                src={`${API_BASE_URL}${url}`}
-                alt={`${product.name} ${idx + 1}`}
+                src={`${API_BASE_URL}${product.image_urls[selectedImageIndex]}`}
+                alt={product.name}
               />
+            </figure>
+          )}
+
+          {product.image_urls && product.image_urls.length > 1 && (
+            <ul className='thumbs' aria-label='Vælg billede'>
+              {product.image_urls.map((url, idx) => (
+                <li key={idx}>
+                  <button
+                    type='button'
+                    className={`thumb ${
+                      selectedImageIndex === idx ? "active" : ""
+                    }`}
+                    onClick={() => setSelectedImageIndex(idx)}
+                    aria-label={`Vis billede ${idx + 1}`}
+                  >
+                    <img
+                      src={`${API_BASE_URL}${url}`}
+                      alt={`${product.name} ${idx + 1}`}
+                    />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {relatedProducts.length > 0 && (
+            <fieldset className='tilkøb-section'>
+              <legend>Tilkøb</legend>
+              {relatedProducts.map((addon) => (
+                <label key={addon.id} className='tilkøb-item'>
+                  {addon.thumbnail_url && (
+                    <img
+                      src={`${API_BASE_URL}${addon.thumbnail_url}`}
+                      alt={addon.name}
+                    />
+                  )}
+                  <span className='addon-info'>
+                    <strong>{addon.name}</strong>
+                    {addon.price_points && addon.price_points.length > 0 && (
+                      <span className='addon-price'>
+                        {Math.min(...addon.price_points)}kr
+                      </span>
+                    )}
+                  </span>
+                  <input
+                    type='checkbox'
+                    checked={selectedAddOns.has(addon.id)}
+                    onChange={() => toggleAddOn(addon.id)}
+                    className='addon-checkbox'
+                  />
+                </label>
+              ))}
+            </fieldset>
+          )}
+        </aside>
+
+        <div id='informational-section'>
+          <h1>
+            {product.name}
+            <hr />
+          </h1>
+          <p className='description'>{product.description}</p>
+          {product.price_points &&
+            product.price_points.length > 0 &&
+            (product.price_points.length === 1 ? (
+              <p className='single-price'>
+                <hr />
+                <strong>Pris:</strong> {product.price_points[0]} kr
+              </p>
+            ) : (
+              <fieldset className='price-section'>
+                <legend>
+                  <hr />
+                  Vælg din pris
+                </legend>
+                <div className='price-buttons'>
+                  {product.price_points.map((price) => (
+                    <button
+                      key={price}
+                      className={`price-btn ${
+                        selectedPrice === price ? "active" : ""
+                      }`}
+                      onClick={() => setSelectedPrice(price)}
+                    >
+                      {price}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
             ))}
-          </div>
-        )}
+        </div>
 
-        <p>{product.description}</p>
+        <div className='notes'>
+          <label htmlFor='customer-notes'>
+            Informerende ønsker til produktet:
+          </label>
+          <textarea
+            id='customer-notes'
+            value={customerNotes}
+            onChange={(e) => setCustomerNotes(e.target.value)}
+            placeholder='Skriv dine ønsker her...'
+          />
+        </div>
+        <div className='button-group'>
+          <button className='progress-btn'>Køb nu</button>
+          <button className='progress-btn' onClick={handleAddToCart}>
+            Tilføj til kurv
+          </button>
+        </div>
+      </section>
 
-        {product.price_points && product.price_points.length > 0 && (
-          <p>
-            <strong>Prispunkter: {product.price_points.join(", ")} kr</strong>
-          </p>
-        )}
+      <Garentee />
 
-        {product.thumbnail_urls && product.thumbnail_urls.length > 0 && (
-          <div>
-            <h3>Thumbnails</h3>
-            {product.thumbnail_urls.map((url, idx) => (
-              <img
-                key={idx}
-                src={`${API_BASE_URL}${url}`}
-                alt={`Thumbnail ${idx + 1}`}
-              />
-            ))}
-          </div>
-        )}
-      </main>
+      <style jsx>{`
+        .btn-ghost {
+          position: fixed;
+          top: 7rem;
+          left: 2rem;
+          z-index: 100;
+          background: ${errorColors.errorBackground};
+          border: 2px solid ${errorColors.errorBackground};
+          font-weight: 700;
+          padding: 0.5rem 1.2rem;
+          margin-bottom: 0;
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+          cursor: pointer;
+          border-radius: 500px;
+          transition: all 250ms ease;
+        }
+        .btn-ghost:hover {
+          background: ${errorColors.errorHover};
+          border-color: ${errorColors.errorHover};
+          color: #000;
+          box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+          transform: translateY(2px) scale(1.05);
+        }
+        @media (max-width: 720px) {
+          .btn-ghost {
+            top: 6rem;
+            left: 1rem;
+          }
+        }
+
+        .back-icon {
+          font-size: 1.1rem;
+          line-height: 1;
+          margin-right: 0.15rem;
+        }
+
+        .product-detail {
+          padding: 3rem 7vw;
+          background: ${backgroundColors.MidBackground};
+          display: grid;
+          grid-template-columns: 2fr 3fr;
+          gap: 1rem 3rem;
+        }
+
+        .media {
+          grid-column: 1;
+          display: flex;
+          flex-direction: column;
+          gap: 0.75rem;
+          grid-row: 1 / span 2;
+        }
+        #informational-section {
+          grid-column: 2;
+          display: flex;
+          flex-direction: column;
+          gap: 0.5rem;
+          justify-content: space-between;
+          background: ${backgroundColors.LightBackground};
+          padding: 1.5rem;
+          border-radius: 0.3rem;
+          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+        }
+        .notes {
+          grid-column: 2;
+          display: flex;
+          margin: auto 0;
+          flex-direction: column;
+          gap: 0.25rem;
+        }
+
+        .product-image {
+          position: relative;
+          border-radius: 0.8rem;
+          aspect-ratio: 4 / 3;
+          overflow: hidden;
+          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+        }
+
+        .product-image img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          object-position: center;
+        }
+
+        .thumbs {
+          display: flex;
+          gap: 0.5rem;
+          list-style: none;
+          flex-wrap: nowrap;
+          justify-content: space-evenly;
+        }
+        .thumb {
+          border: 2px solid transparent;
+          border-radius: 0.4rem;
+          overflow: hidden;
+          cursor: pointer;
+          width: auto;
+          transition: 250ms ease;
+          max-height: 3.5rem;
+          aspect-ratio: 4 / 3;
+        }
+        .thumb.active {
+          border-color: ${interactable.btn_hover};
+        }
+        .thumb img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          display: block;
+        }
+
+        h1 {
+          font-size: 3rem;
+          font-weight: 500;
+          margin: 0;
+        }
+        hr {
+          border: 2px solid ${decorationColors.DarkDecoration};
+          width: 100%;
+          border-radius: 0.5rem;
+          opacity: 0.4;
+        }
+
+        .description {
+          font-size: 1rem;
+          line-height: 1.6;
+          margin: 0;
+        }
+
+        .single-price {
+          font-size: 1.5rem;
+          margin: 0;
+        }
+
+        .single-price strong {
+          font-weight: 600;
+        }
+
+        .price-section {
+          margin: 0;
+          padding: 0;
+          border: none;
+          width: 100%;
+        }
+
+        .price-section legend {
+          width: 100%;
+          margin: 0 0 0.5rem 0;
+          font-size: 1.1rem;
+          font-weight: 600;
+          padding: 0;
+        }
+        .price-buttons {
+          display: flex;
+          flex-wrap: nowrap;
+          flex-direction: row;
+        }
+        .price-btn {
+          width: 100%;
+          padding: 1rem;
+          border: 2px solid ${interactable.btn_main};
+          background-color: ${interactable.btn_main};
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          font-size: 1rem;
+        }
+
+        .price-btn:first-child {
+          border-radius: 0.6rem 0 0 0.6rem;
+        }
+
+        .price-btn:last-child {
+          border-radius: 0 0.6rem 0.6rem 0;
+        }
+
+        .price-btn:hover:not(.active) {
+          background-color: #c977f0;
+          border-color: #c977f0;
+        }
+
+        .price-btn.active {
+          background-color: ${interactable.btn_hover};
+          border-color: ${interactable.btn_hover};
+          color: ${text.altTextColors};
+        }
+
+        label[for="customer-notes"] {
+          font-size: 1rem;
+          font-weight: 600;
+          color: #333;
+          margin: 0;
+        }
+
+        textarea {
+          padding: 1rem;
+          border: 2px solid ${interactable.btn_main};
+          border-radius: 0.6rem;
+          font-family: inherit;
+          font-size: 1rem;
+          resize: vertical;
+          min-height: 150px;
+          transition: 0.3s ease;
+          margin: 0;
+        }
+
+        textarea:focus {
+          outline: none;
+          border-color: ${interactable.btn_hover};
+        }
+
+        .tilkøb-section {
+          margin: 0;
+          padding: 0;
+          border: none;
+          display: flex;
+          flex-direction: column;
+          gap: 0.75rem;
+        }
+
+        .tilkøb-section legend {
+          font-weight: 600;
+          font-size: 1.25rem;
+        }
+
+        .tilkøb-item {
+          cursor: pointer;
+          display: flex;
+          flex-direction: row;
+          align-items: center;
+          background-color: ${backgroundColors.actuallyWhite};
+          border-radius: 0.6rem;
+          padding-right: 1.5rem;
+          border: 2px solid ${interactable.btn_main};
+          transition: 300ms ease;
+        }
+
+        .tilkøb-item:hover {
+          background-color: ${backgroundColors.whiteBackground};
+          border: 2px solid ${interactable.btn_hover};
+        }
+
+        .tilkøb-item img {
+          height: 100%;
+          max-height: 6rem;
+          border-radius: 0.4rem 0 0 0.4rem;
+          aspect-ratio: 4 / 3;
+          object-fit: cover;
+          object-position: center;
+          margin-right: 1rem;
+        }
+        .tilkøb-item .addon-info {
+          display: flex;
+          flex-direction: row;
+          justify-content: space-between;
+          width: 100%;
+        }
+        .tilkøb-item input {
+          margin-left: 1rem;
+          width: 2rem;
+          height: 2rem;
+        }
+        .button-group {
+          grid-column: 1 / span 2;
+          width: 100%;
+          display: flex;
+          flex-wrap: nowrap;
+          flex-direction: row;
+          gap: 2rem;
+          justify-content: center;
+          margin-top: 1rem;
+        }
+        .button-group .progress-btn {
+          padding: 1rem 2rem;
+          border-radius: 0.75rem;
+          border: none;
+          background: ${interactable.btn_main};
+          color: ${text.textColors};
+          font-size: 1.1rem;
+          font-weight: 600;
+          cursor: pointer;
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+          transition: all 250ms ease;
+        }
+        .button-group .progress-btn:hover {
+          background: ${interactable.btn_hover};
+          color: ${text.altTextColors};
+          box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+          transform: translateY(-2px) scale(1.05);
+        }
+
+        /* Tablet: 641px - 1007px */
+        @media (min-width: 641px) and (max-width: 1007px) {
+          .product-detail {
+            grid-template-columns: 1fr 1fr;
+          }
+          .media {
+            grid-row: 1;
+          }
+          .notes {
+            grid-column: 1 / span 2;
+            width: 80%;
+            margin: 0 auto;
+          }
+        }
+
+        /* Mobile: max-width 640px */
+        @media (max-width: 640px) {
+          .product-detail {
+            grid-template-columns: 1fr;
+          }
+          .media {
+            grid-column: 1;
+          }
+          #informational-section {
+            grid-column: 1;
+          }
+          .notes {
+            grid-column: 1;
+            width: 100%;
+            margin: 0 auto;
+          }
+          .button-group {
+            grid-column: 1;
+          }
+        }
+      `}</style>
     </>
   );
 }

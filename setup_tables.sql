@@ -3,7 +3,7 @@ CREATE TABLE products (
     name VARCHAR(255) NOT NULL,
     description TEXT,
     price_points INTEGER[] DEFAULT '{}',
-    events INTEGER[] DEFAULT '{}',
+    events TEXT[] DEFAULT '{}',
     added_product INTEGER[] DEFAULT '{}',
     image_url TEXT,
     thumbnail_url TEXT,

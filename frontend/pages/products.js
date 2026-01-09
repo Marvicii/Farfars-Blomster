@@ -6,9 +6,11 @@ import {
   text,
   backgroundColors,
   errorColors,
+  decorationColors,
 } from "../assets/styles/variables";
 import Card from "../compontents/card";
 import Button from "../compontents/button";
+import Garentee from "../sections/product_garentee";
 
 export default function VoresUdvalg() {
   const router = useRouter();
@@ -20,6 +22,8 @@ export default function VoresUdvalg() {
   const [selectedEvent, setSelectedEvent] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [eventOptions, setEventOptions] = useState([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 12;
 
   useEffect(() => {
     fetchProducts();
@@ -76,6 +80,7 @@ export default function VoresUdvalg() {
   const handleSortChange = async (e) => {
     const value = e.target.value;
     setSort(value);
+    setCurrentPage(1);
     await fetchProducts({
       sort: value,
       events: selectedEvent ? [selectedEvent] : [],
@@ -86,6 +91,7 @@ export default function VoresUdvalg() {
   const handleEventChange = async (e) => {
     const value = e.target.value;
     setSelectedEvent(value);
+    setCurrentPage(1);
     await fetchProducts({
       sort,
       events: value ? [value] : [],
@@ -95,6 +101,7 @@ export default function VoresUdvalg() {
 
   useEffect(() => {
     const debounce = setTimeout(() => {
+      setCurrentPage(1);
       fetchProducts({
         sort,
         events: selectedEvent ? [selectedEvent] : [],
@@ -105,6 +112,37 @@ export default function VoresUdvalg() {
   }, [searchTerm]);
 
   const isAdmin = user?.role === "admin";
+
+  // Calculate pagination
+  const totalPages = Math.ceil(products.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedProducts = products.slice(
+    startIndex,
+    startIndex + itemsPerPage
+  );
+
+  const getPaginationPages = () => {
+    const pages = [];
+    const maxPagesToShow = 5; // Current + 2 before + 2 after
+    let startPage = Math.max(1, currentPage - 2);
+    let endPage = Math.min(totalPages, currentPage + 2);
+
+    if (startPage > 1) {
+      pages.push(1);
+      if (startPage > 2) pages.push("...");
+    }
+
+    for (let i = startPage; i <= endPage; i++) {
+      pages.push(i);
+    }
+
+    if (endPage < totalPages) {
+      if (endPage < totalPages - 1) pages.push("...");
+      pages.push(totalPages);
+    }
+
+    return pages;
+  };
 
   return (
     <>
@@ -168,13 +206,26 @@ export default function VoresUdvalg() {
         </div>
       </section>
 
-      <section className='cards-section'>
+      <section id='products'>
         {loading && (
-          <div className='overlay'>
+          <div className='overlay' style={{ zIndex: 2 }}>
             <div className='spinner' aria-label='Indlæser produkter' />
           </div>
         )}
-        {products.map((product) => (
+        <svg
+          className='products-bg-svg'
+          width='1440'
+          height='754'
+          viewBox='0 0 1440 754'
+          xmlns='http://www.w3.org/2000/svg'
+        >
+          <g className='bg-shape'>
+            <path d='M444.38 753.551C794.615 753.551 1078.54 473.183 1078.54 127.331C1078.54 -218.52 794.615 -498.889 444.38 -498.889C94.1458 -498.889 -189.775 -218.52 -189.775 127.331C-189.775 473.183 94.1458 753.551 444.38 753.551Z' />
+            <path d='M1004.55 753.551C1354.79 753.551 1638.71 473.183 1638.71 127.331C1638.71 -218.52 1354.79 -498.889 1004.55 -498.889C654.317 -498.889 370.396 -218.52 370.396 127.331C370.396 473.183 654.317 753.551 1004.55 753.551Z' />
+            <path d='M724.466 688.842C1074.7 688.842 1358.62 408.474 1358.62 62.622C1358.62 -283.23 1074.7 -563.598 724.466 -563.598C374.232 -563.598 90.3105 -283.23 90.3105 62.622C90.3105 408.474 374.232 688.842 724.466 688.842Z' />
+          </g>
+        </svg>
+        {paginatedProducts.map((product) => (
           <Card
             key={product.id}
             type='productCard'
@@ -182,7 +233,11 @@ export default function VoresUdvalg() {
             mainText={product.description}
             price={
               product.price_points && product.price_points.length > 0
-                ? `Fra ${Math.min(...product.price_points)} kr`
+                ? (() => {
+                    const min = Math.min(...product.price_points);
+                    const max = Math.max(...product.price_points);
+                    return min === max ? `${min}kr` : `${min}-${max}kr`;
+                  })()
                 : null
             }
             imageHref={
@@ -191,9 +246,56 @@ export default function VoresUdvalg() {
                 : null
             }
             id={product.id}
+            isAdmin={user?.role === "admin"}
           />
         ))}
+
+        {totalPages > 1 && (
+          <div className='pagination-controls'>
+            {currentPage !== 1 && (
+              <button
+                onClick={() => setCurrentPage(1)}
+                className='pagination-btn'
+              >
+                <span className='material-symbols-outlined'>first_page</span>
+              </button>
+            )}
+
+            {getPaginationPages().map((page, index) => {
+              if (page === "...") {
+                return (
+                  <span key={`dots-${index}`} className='pagination-dots'>
+                    ...
+                  </span>
+                );
+              }
+              return (
+                <button
+                  key={page}
+                  onClick={() => setCurrentPage(page)}
+                  disabled={currentPage === page}
+                  className={`pagination-btn ${
+                    currentPage === page ? "active" : ""
+                  }`}
+                >
+                  {page}
+                </button>
+              );
+            })}
+
+            {currentPage !== totalPages && (
+              <button
+                onClick={() => setCurrentPage(totalPages)}
+                className='pagination-btn'
+              >
+                <span className='material-symbols-outlined'>last_page</span>
+              </button>
+            )}
+          </div>
+        )}
       </section>
+
+      {!isAdmin && <Garentee />}
 
       <style jsx>{`
         #filter-and-intro {
@@ -203,12 +305,37 @@ export default function VoresUdvalg() {
           background-color: ${backgroundColors.LightBackground};
           padding: 8rem 5rem 2rem 5rem;
         }
+        #products {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          padding: 2rem 10vw 5rem 10vw;
+          background: ${backgroundColors.radiantBackground};
+          position: relative;
+          gap: 2rem;
+        }
+
+        .products-bg-svg {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: auto;
+          z-index: 0;
+        }
+
+        .products-bg-svg .bg-shape path {
+          fill: ${decorationColors.LightSecDecoration};
+          opacity: 0.1;
+        }
         #btn_new,
         h1,
         .error {
           gap: 0.5rem;
           grid-column: span 4;
           text-align: center;
+        }
+        .product-card {
+          z-index: 2;
         }
         .filter-group label {
           font-weight: 600;
@@ -323,6 +450,44 @@ export default function VoresUdvalg() {
           }
         }
 
+        .pagination-controls {
+          grid-column: span 4;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          gap: 0.5rem;
+          flex-wrap: wrap;
+          margin-top: 2rem;
+          z-index: 2;
+        }
+
+        .pagination-btn {
+          width: 2.5rem;
+          height: 2.5rem;
+          padding: 0;
+          border: none;
+          border-radius: 50%;
+          background-color: ${interactable.btn_main};
+          color: ${text.whiteText};
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 250ms ease;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .pagination-btn:hover:not(:disabled) {
+          background-color: ${interactable.btn_hover};
+          transform: scale(1.05);
+        }
+
+        .pagination-btn:disabled {
+          background-color: ${backgroundColors.LightBackground};
+          cursor: default;
+          color: ${text.textColors};
+          transform: scale(0.9);
+        }
         /* Tablet: min-width 641px and max-width 1007px */
         @media (min-width: 641px) and (max-width: 1007px) {
           #filter-and-intro {
@@ -342,6 +507,15 @@ export default function VoresUdvalg() {
           }
           #search {
             width: 100%;
+          }
+
+          #products {
+            grid-template-columns: repeat(3, 1fr);
+            padding: 2rem 7vw 5rem 7vw;
+          }
+
+          .pagination-controls {
+            grid-column: span 3;
           }
         }
 
@@ -365,6 +539,15 @@ export default function VoresUdvalg() {
           }
           #search {
             width: 100%;
+          }
+
+          #products {
+            grid-template-columns: repeat(2, 1fr);
+            padding: 2rem 5vw 5rem 5vw;
+          }
+
+          .pagination-controls {
+            grid-column: span 2;
           }
         }
       `}</style>

@@ -113,8 +113,8 @@ export default function Header() {
           }}
         >
           <Link
-            href='/vores_udvalg'
-            className={router.pathname === "/vores_udvalg" ? "active" : ""}
+            href='/products'
+            className={router.pathname === "/products" ? "active" : ""}
           >
             Vores Udvalg <hr />
           </Link>
@@ -267,6 +267,7 @@ export default function Header() {
             width: fit-content;
             z-index: 10;
             display: block;
+            margin: 0;
           }
           #headerLogo:hover {
             transform: scale(1.1);

@@ -23,6 +23,8 @@ export default function NewProduct() {
   const [eventOptions, setEventOptions] = useState([]);
   const [productOptions, setProductOptions] = useState([]);
   const [newEventName, setNewEventName] = useState("");
+  const [productSearchTerm, setProductSearchTerm] = useState("");
+  const [productPage, setProductPage] = useState(1);
   const [imageFiles, setImageFiles] = useState([]);
   const [imagePreviews, setImagePreviews] = useState([]);
   const [submitting, setSubmitting] = useState(false);
@@ -38,13 +40,13 @@ export default function NewProduct() {
           const parsed = JSON.parse(cached);
           setUser(parsed);
           if (parsed?.role !== "admin") {
-            router.push("/vores_udvalg");
+            router.push("/products");
           }
         } catch (err) {
           router.push("/vores_udvalg");
         }
       } else {
-        router.push("/vores_udvalg");
+        router.push("/products");
       }
     }
     loadEventNames();
@@ -101,6 +103,17 @@ export default function NewProduct() {
         : [...prev.events, eventName];
       return { ...prev, events: newEvents };
     });
+  };
+
+  const getFilteredProducts = () => {
+    const itemsPerPage = 5;
+    const filtered = productOptions.filter((p) =>
+      p.name.toLowerCase().includes(productSearchTerm.toLowerCase())
+    );
+    const totalPages = Math.ceil(filtered.length / itemsPerPage);
+    const start = (productPage - 1) * itemsPerPage;
+    const paginatedProducts = filtered.slice(start, start + itemsPerPage);
+    return { paginatedProducts, totalPages, filteredCount: filtered.length };
   };
 
   const handleAddEventName = () => {
@@ -486,24 +499,115 @@ export default function NewProduct() {
         <div className='full-row'>
           <div className='form-group'>
             <label>Relaterede produkter</label>
-            <ul className='product-list'>
-              {productOptions.length === 0 ? (
-                <p>Ingen produkter fundet</p>
-              ) : (
-                productOptions.map((product) => (
-                  <li key={product.id} className='product-checkbox'>
-                    <label>
-                      <input
-                        type='checkbox'
-                        checked={createForm.added_product.includes(product.id)}
-                        onChange={() => toggleProduct(product.id)}
-                      />
-                      <span>{product.name}</span>
-                    </label>
-                  </li>
-                ))
-              )}
-            </ul>
+            <input
+              type='text'
+              placeholder='Søg efter produktnavn...'
+              value={productSearchTerm}
+              onChange={(e) => {
+                setProductSearchTerm(e.target.value);
+                setProductPage(1);
+              }}
+              style={{
+                width: "100%",
+                padding: "0.65rem 0.9rem",
+                borderRadius: "0.6rem",
+                border: `2px solid ${interactable.btn_main}`,
+                fontSize: "1rem",
+                marginBottom: "0.5rem",
+              }}
+            />
+            {(() => {
+              const { paginatedProducts, totalPages, filteredCount } =
+                getFilteredProducts();
+              return (
+                <>
+                  {filteredCount === 0 ? (
+                    <p>Ingen produkter fundet</p>
+                  ) : (
+                    <>
+                      <ul className='product-list'>
+                        {paginatedProducts.map((product) => (
+                          <li key={product.id} className='product-checkbox'>
+                            <label>
+                              <input
+                                type='checkbox'
+                                checked={createForm.added_product.includes(
+                                  product.id
+                                )}
+                                onChange={() => toggleProduct(product.id)}
+                              />
+                              <span>{product.name}</span>
+                            </label>
+                          </li>
+                        ))}
+                      </ul>
+                      {totalPages > 1 && (
+                        <div
+                          style={{
+                            display: "flex",
+                            gap: "0.5rem",
+                            justifyContent: "center",
+                            marginTop: "1rem",
+                            alignItems: "center",
+                          }}
+                        >
+                          <button
+                            type='button'
+                            onClick={() =>
+                              setProductPage((p) => Math.max(1, p - 1))
+                            }
+                            disabled={productPage === 1}
+                            style={{
+                              padding: "0.5rem 1rem",
+                              borderRadius: "0.4rem",
+                              border: "none",
+                              background:
+                                productPage === 1
+                                  ? "#ccc"
+                                  : interactable.btn_main,
+                              color: "white",
+                              cursor: productPage === 1 ? "default" : "pointer",
+                              fontSize: "0.9rem",
+                            }}
+                          >
+                            Forrige
+                          </button>
+                          <span
+                            style={{ fontSize: "0.9rem", fontWeight: "600" }}
+                          >
+                            Side {productPage} af {totalPages}
+                          </span>
+                          <button
+                            type='button'
+                            onClick={() =>
+                              setProductPage((p) => Math.min(totalPages, p + 1))
+                            }
+                            disabled={productPage === totalPages}
+                            style={{
+                              padding: "0.5rem 1rem",
+                              borderRadius: "0.4rem",
+                              border: "none",
+                              background:
+                                productPage === totalPages
+                                  ? "#ccc"
+                                  : interactable.btn_main,
+                              color: "white",
+                              cursor:
+                                productPage === totalPages
+                                  ? "default"
+                                  : "pointer",
+                              fontSize: "0.9rem",
+                            }}
+                          >
+                            Næste
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </>
+              );
+            })()}
           </div>
         </div>
 
