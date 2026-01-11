@@ -119,15 +119,20 @@ export default function StoreInformation() {
                 {address || "—"}
               </a>
             </li>
-            <Image
-              src={storeInformationImg}
-              alt='grøn plante tæt på'
-              loading='lazy'
-            />
           </ul>
+          <Image
+            src={storeInformationImg}
+            alt='grøn plante tæt på'
+            loading='lazy'
+          />
         </div>
       </section>
 
+      <style jsx global>{`
+        #storeInformation {
+          background-color: #e8e8e8;
+        }
+      `}</style>
       <style jsx>{`
         #storeInformation {
           display: grid;
@@ -144,6 +149,7 @@ export default function StoreInformation() {
           align-items: center;
           gap: 1.3rem;
           overflow: hidden;
+          z-index: 2;
         }
         #openingHours ul {
           list-style: none;
@@ -151,12 +157,17 @@ export default function StoreInformation() {
           flex-direction: column;
           gap: 0.3rem;
           padding: 0;
+          position: relative;
+          z-index: 2;
         }
         #openingHours h3 {
           font-size: ${text.headingtext};
+          position: relative;
+          z-index: 2;
         }
         #openingHours img {
           filter: blur(0.25rem) opacity(0.4) grayscale(50%);
+          z-index: 0;
         }
         #contactInfo {
           position: relative;
@@ -168,6 +179,7 @@ export default function StoreInformation() {
           display: flex;
           flex-direction: column;
           overflow: hidden;
+          z-index: 2;
         }
 
         #contactInfo img,
@@ -178,8 +190,9 @@ export default function StoreInformation() {
           width: 100%;
           height: 100%;
           object-fit: cover;
-          z-index: -1;
+          z-index: 0;
           transform: scale(1.1);
+          opacity: 0.7;
         }
         #contactInfo img {
           filter: opacity(0.85) blur(0.1rem);
@@ -193,6 +206,8 @@ export default function StoreInformation() {
           border-radius: 0.5rem;
           padding: 3rem 5rem;
           box-sizing: border-box;
+          position: relative;
+          z-index: 2;
           display: flex;
           flex-direction: column;
           gap: 1rem;

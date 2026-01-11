@@ -27,19 +27,7 @@ export default function Custom404() {
         </div>
 
         <div id='notFoundImage'>
-          <svg viewBox='0 0 300 300' xmlns='http://www.w3.org/2000/svg'>
-            <circle cx='150' cy='150' r='140' fill={decorationColors.light} />
-            <text
-              x='150'
-              y='180'
-              fontSize='80'
-              fontWeight='bold'
-              textAnchor='middle'
-              fill={decorationColors.primary}
-            >
-              404
-            </text>
-          </svg>
+          <span className='material-symbols-outlined'>filter_vintage</span>
         </div>
       </section>
 
@@ -47,17 +35,17 @@ export default function Custom404() {
         #notFoundContainer {
           display: grid;
           grid-template-columns: 1fr 1fr;
+          padding: 7rem 10vw;
           gap: 4rem;
           align-items: center;
-          padding: 4rem 2rem;
-          max-width: 1200px;
           margin: 0 auto;
           min-height: 70vh;
+          background: ${backgroundColors.whiteBackground};
         }
 
         #notFoundContent h1 {
           font-size: 3.5rem;
-          color: ${decorationColors.primary};
+          color: ${decorationColors.DarkDecoration};
           margin: 0;
           line-height: 1;
         }
@@ -87,9 +75,9 @@ export default function Custom404() {
           align-items: center;
         }
 
-        #notFoundImage svg {
-          width: 300px;
-          height: 300px;
+        #notFoundImage .material-symbols-outlined {
+          font-size: 20rem;
+          color: ${decorationColors.DarkDecoration};
           animation: float 3s ease-in-out infinite;
         }
 
@@ -119,9 +107,8 @@ export default function Custom404() {
             font-size: 1.4rem;
           }
 
-          #notFoundImage svg {
-            width: 200px;
-            height: 200px;
+          #notFoundImage .material-symbols-outlined {
+            font-size: 12rem;
           }
 
           #buttonGroup {

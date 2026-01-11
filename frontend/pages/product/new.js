@@ -305,7 +305,7 @@ export default function NewProduct() {
       setMessage("Produkt oprettet");
       scrollToTop();
       setTimeout(() => {
-        router.push("/vores_udvalg");
+        router.push("/products");
       }, 800);
     } catch (err) {
       showError(err.message || "Fejl ved oprettelse af produkt");

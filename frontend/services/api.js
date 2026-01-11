@@ -48,6 +48,15 @@ export const productsAPI = {
   // Get single product by ID
   getById: (id) => apiFetch(`/api/products/${id}`),
 
+  // Get oldest product images for all default events
+  getDefaultEventImages: () => apiFetch(`/api/products/events/oldest-images`),
+
+  // Get oldest product image for a specific event
+  getOldestImageByEvent: (eventName) =>
+    apiFetch(
+      `/api/products/event/${encodeURIComponent(eventName)}/oldest-image`
+    ),
+
   getEventNames: () => apiFetch(`/api/products/event_names`),
 
   // Create new product

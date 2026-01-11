@@ -26,7 +26,6 @@ export default function VoresUdvalg() {
   const itemsPerPage = 12;
 
   useEffect(() => {
-    fetchProducts();
     loadEventNames();
     if (typeof window !== "undefined") {
       const cached = sessionStorage.getItem("authUser");
@@ -39,6 +38,22 @@ export default function VoresUdvalg() {
       }
     }
   }, []);
+
+  // Handle query parameters for event filter and fetch products
+  useEffect(() => {
+    if (router.isReady) {
+      if (router.query.events) {
+        setSelectedEvent(router.query.events);
+      }
+      setCurrentPage(1);
+      // Fetch products with the correct filters
+      fetchProducts({
+        sort,
+        events: router.query.events ? [router.query.events] : [],
+        search: searchTerm,
+      });
+    }
+  }, [router.isReady]);
 
   const getEventNames = async () => {
     if (sessionStorage.getItem("eventNames")) {
@@ -100,16 +115,22 @@ export default function VoresUdvalg() {
   };
 
   useEffect(() => {
+    if (!router.isReady) return;
+
     const debounce = setTimeout(() => {
       setCurrentPage(1);
       fetchProducts({
         sort,
-        events: selectedEvent ? [selectedEvent] : [],
+        events: selectedEvent
+          ? [selectedEvent]
+          : router.query.events
+          ? [router.query.events]
+          : [],
         search: searchTerm,
       });
     }, 250);
     return () => clearTimeout(debounce);
-  }, [searchTerm]);
+  }, [searchTerm, router.isReady, sort, selectedEvent]);
 
   const isAdmin = user?.role === "admin";
 
@@ -432,7 +453,7 @@ export default function VoresUdvalg() {
           display: flex;
           align-items: center;
           justify-content: center;
-          background: ${backgroundColors.whiteBackground};
+          background: ${backgroundColors.radiantBackground};
           opacity: 0.8;
           z-index: 1;
         }

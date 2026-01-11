@@ -61,7 +61,7 @@ export default function Header() {
   return (
     <>
       <header>
-        <Link href='/dashboard' id='headerLogo'>
+        <Link href={user ? "/dashboard" : "/"} id='headerLogo'>
           <p>
             Farfars
             <br />

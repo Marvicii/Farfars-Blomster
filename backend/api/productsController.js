@@ -91,7 +91,7 @@ const parseTextArray = (value) => {
 router.get("/", async (req, res) => {
   try {
     const { sort, events, search } = req.query;
-    const eventFilter = parseIntArray(events);
+    const eventFilter = parseTextArray(events);
     const searchTerm = (search || "").toString().trim().toLowerCase();
 
     const products = await AppDataSource.getRepository("Product").find();
@@ -174,6 +174,77 @@ router.get("/event_names", async (req, res) => {
     res
       .status(500)
       .json({ error: err.message || "Failed to fetch event names" });
+  }
+});
+
+// Get oldest product images for all default events in one call
+router.get("/events/oldest-images", async (req, res) => {
+  try {
+    const defaults = ["Bryllup", "Begravelse", "Jubilæum", "Tak for hjælpen"];
+    const products = await AppDataSource.getRepository("Product").find();
+    const result = {};
+
+    for (const eventName of defaults) {
+      // Filter products that have this event and have images
+      const filtered = products.filter((p) => {
+        const events = Array.isArray(p.events) ? p.events : [];
+        const hasImage = p.thumbnail_url && p.thumbnail_url.length > 0;
+        return events.includes(eventName) && hasImage;
+      });
+
+      if (filtered.length > 0) {
+        // Sort by created_at ascending to get the oldest
+        filtered.sort(
+          (a, b) => new Date(a.created_at) - new Date(b.created_at)
+        );
+        const oldestProduct = filtered[0];
+        result[eventName] = {
+          id: oldestProduct.id,
+          name: oldestProduct.name,
+          thumbnail_url: oldestProduct.thumbnail_url,
+        };
+      }
+    }
+
+    res.json(result);
+  } catch (err) {
+    console.error("Error fetching oldest product images:", err.message);
+    res.status(500).json({ error: "Failed to fetch product images" });
+  }
+});
+
+// Get oldest product image for a specific event
+router.get("/event/:eventName/oldest-image", async (req, res) => {
+  try {
+    const { eventName } = req.params;
+    const products = await AppDataSource.getRepository("Product").find();
+
+    // Filter products that have this event and have images
+    const filtered = products.filter((p) => {
+      const events = Array.isArray(p.events) ? p.events : [];
+      const hasImage = p.thumbnail_url && p.thumbnail_url.length > 0;
+      return events.includes(eventName) && hasImage;
+    });
+
+    if (filtered.length === 0) {
+      return res
+        .status(404)
+        .json({ error: "No products found for this event" });
+    }
+
+    // Sort by created_at ascending to get the oldest
+    filtered.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+
+    const oldestProduct = filtered[0];
+    res.json({
+      id: oldestProduct.id,
+      name: oldestProduct.name,
+      thumbnail_url: oldestProduct.thumbnail_url,
+      event: eventName,
+    });
+  } catch (err) {
+    console.error("Error fetching oldest product image:", err.message);
+    res.status(500).json({ error: "Failed to fetch product image" });
   }
 });
 

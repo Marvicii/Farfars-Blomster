@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { interactable, text } from "../assets/styles/variables";
 
-export default function Button({ href, btnText, ...props }) {
+export default function Button({ href = "/", btnText, ...props }) {
   return (
     <>
       <Link href={href} className='btn' {...props}>
