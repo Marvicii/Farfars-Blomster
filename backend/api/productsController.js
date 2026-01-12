@@ -269,8 +269,14 @@ router.post(
   upload.array("images", 6),
   async (req, res) => {
     try {
-      const { name, description, price_points, events, added_product } =
-        req.body;
+      const {
+        name,
+        description,
+        price_points,
+        events,
+        added_product,
+        multiplePurchase,
+      } = req.body;
 
       if (!name) return res.status(400).json({ error: "Name is required" });
       if (!req.files || req.files.length === 0) {
@@ -297,6 +303,8 @@ router.post(
         price_points: parseIntArray(price_points),
         events: parseTextArray(events),
         added_product: parseIntArray(added_product),
+        multiplePurchase:
+          multiplePurchase === "true" || multiplePurchase === true,
         thumbnail_url,
         image_urls,
       });
@@ -327,6 +335,7 @@ router.put(
         events,
         added_product,
         keep_images,
+        multiplePurchase,
       } = req.body;
       const productRepo = AppDataSource.getRepository("Product");
       const existing = await productRepo.findOneBy({
@@ -345,6 +354,9 @@ router.put(
       if (events !== undefined) updateData.events = parseTextArray(events);
       if (added_product !== undefined)
         updateData.added_product = parseIntArray(added_product);
+      if (multiplePurchase !== undefined)
+        updateData.multiplePurchase =
+          multiplePurchase === "true" || multiplePurchase === true;
 
       // Handle images
       let keptImages = [];

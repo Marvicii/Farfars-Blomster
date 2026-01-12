@@ -1,67 +1,116 @@
-import jwt from "jsonwebtoken"; // JSON Web Token library for signing/verifying tokens
-import { AppDataSource } from "../db/typeorm.js"; // TypeORM data source to fetch users
+/**
+ * Authentication Middleware
+ *
+ * Handles JWT token verification and user authentication for protected routes.
+ * Supports tokens in Authorization header or cookie.
+ */
 
+import jwt from "jsonwebtoken";
+import { AppDataSource } from "../db/typeorm.js";
+
+/**
+ * getJwtSecret - Get JWT secret from environment
+ * Read at request time (not import time) to pick up latest env changes
+ */
 function getJwtSecret() {
-  return process.env.JWT_SECRET; // Read at request-time to avoid stale env
+  return process.env.JWT_SECRET;
 }
 
+/**
+ * extractToken - Get JWT token from request
+ * Checks Authorization header first, then cookie
+ */
 function extractToken(req) {
-  const header = req.headers.authorization; // Read Authorization header
+  // Check Authorization header (Bearer <token>)
+  const header = req.headers.authorization;
   if (header && header.startsWith("Bearer ")) {
-    return header.replace("Bearer ", ""); // Strip Bearer prefix to get token
+    return header.replace("Bearer ", ""); // Strip "Bearer " prefix
   }
+  // Fall back to token in cookie
   if (req.cookies && req.cookies.token) {
-    return req.cookies.token; // Fall back to token stored in cookie
+    return req.cookies.token;
   }
-  return null; // No token found
+  // No token found
+  return null;
 }
 
+/**
+ * authenticate - Middleware to require valid JWT token
+ *
+ * Verifies token and attaches user to req.user
+ * Rejects request if token invalid or missing
+ *
+ * Used for: Protected routes that require authentication
+ */
 export async function authenticate(req, res, next) {
   try {
     const JWT_SECRET = getJwtSecret();
     if (!JWT_SECRET) {
-      return res.status(500).json({ error: "JWT_SECRET not configured" }); // Fail fast if secret missing
+      return res.status(500).json({ error: "JWT_SECRET not configured" });
     }
-    const token = extractToken(req); // Grab token from header or cookie
+
+    // Extract token from request
+    const token = extractToken(req);
     if (!token) {
-      return res.status(401).json({ error: "Not authenticated" }); // Require auth for protected routes
+      return res.status(401).json({ error: "Not authenticated" });
     }
-    const payload = jwt.verify(token, JWT_SECRET); // Verify and decode token
+
+    // Verify and decode token
+    const payload = jwt.verify(token, JWT_SECRET);
+
+    // Look up user by UUID from token
     const user = await AppDataSource.getRepository("User").findOneBy({
       uuid: payload.sub,
-    }); // Look up user by UUID
+    });
     if (!user) {
-      return res.status(401).json({ error: "User not found" }); // Token valid but user missing
+      return res.status(401).json({ error: "User not found" });
     }
+
+    // Attach sanitized user to request
     req.user = {
-      id: user.id, // numeric primary key
-      uuid: user.uuid, // stable UUID used in tokens
-      name: user.name, // worker name
-      email: user.email, // worker email
-      role: user.role, // role used for authorization
+      id: user.id,
+      uuid: user.uuid,
+      name: user.name,
+      email: user.email,
+      role: user.role,
     };
+
     next(); // Continue to route handler
   } catch (err) {
-    return res.status(401).json({ error: "Invalid or expired token" }); // Token verification failed
+    return res.status(401).json({ error: "Invalid or expired token" });
   }
 }
 
+/**
+ * attachUser - Optional middleware to attach user if token present
+ *
+ * Does NOT reject if token missing (unlike authenticate)
+ * Sets req.user to null if no valid token
+ *
+ * Used for: Routes that work for both authenticated and unauthenticated users
+ */
 export async function attachUser(req, res, next) {
   try {
     const JWT_SECRET = getJwtSecret();
     if (!JWT_SECRET) {
-      req.user = null; // Secret missing means we cannot decode tokens
+      req.user = null;
       return next();
     }
-    const token = extractToken(req); // Pull token if present
+
+    // Extract token if present
+    const token = extractToken(req);
     if (!token) {
-      req.user = null; // No token so no user attached
+      req.user = null;
       return next();
     }
-    const payload = jwt.verify(token, JWT_SECRET); // Decode token
+
+    // Decode token and fetch user
+    const payload = jwt.verify(token, JWT_SECRET);
     const user = await AppDataSource.getRepository("User").findOneBy({
       uuid: payload.sub,
-    }); // Fetch user
+    });
+
+    // Attach user if found, otherwise null
     req.user = user
       ? {
           id: user.id,
@@ -69,14 +118,21 @@ export async function attachUser(req, res, next) {
           name: user.name,
           email: user.email,
           role: user.role,
-        } // Attach sanitized user
-      : null; // If not found keep null
+        }
+      : null;
   } catch (err) {
-    req.user = null; // On errors, do not break public routes
+    // Silently fail - don't break public routes
+    req.user = null;
   }
-  return next(); // Move to next middleware/handler
+  return next();
 }
 
+/**
+ * requireRole - Middleware to check user role
+ * Returns 403 Forbidden if user role not in allowed list
+ *
+ * Usage: app.get('/admin', requireRole('admin'), handler)
+ */
 export function requireRole(...roles) {
   return (req, res, next) => {
     if (!req.user) {

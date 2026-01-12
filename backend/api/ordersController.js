@@ -4,6 +4,93 @@ import { authenticate, requireRole } from "../middleware/authMiddleware.js"; // 
 
 const router = express.Router(); // Create router
 
+router.post("/create", async (req, res) => {
+  // Public order creation endpoint
+  try {
+    const { cartItems, totalPrice, customer, delivery, paymentInfo } = req.body;
+
+    // Validate required fields
+    if (!cartItems || !customer || !totalPrice === undefined) {
+      return res.status(400).json({
+        error: "Missing required fields: cartItems, customer, totalPrice",
+      });
+    }
+
+    // Check if running locally
+    const isLocal = process.env.NODE_ENV !== "production";
+
+    if (isLocal) {
+      // Mock successful order response for local development
+      console.log("[LOCAL MODE] Creating mock order with data:", {
+        customer,
+        cartItems,
+        totalPrice,
+        delivery,
+        paymentInfo: { ...paymentInfo, cardNumber: "****" }, // Don't log full card number
+      });
+
+      // Save to database
+      try {
+        const order = await AppDataSource.getRepository("Order").save({
+          products: JSON.stringify(cartItems), // Store cart items as JSON
+          total_amount: totalPrice,
+          delivery: delivery.isDelivery || false,
+          delivery_address: delivery.isDelivery
+            ? `${delivery.address}, ${delivery.townName} ${delivery.postalCode}`
+            : null,
+          // Store customer info as metadata in products JSONB
+          customer_info: {
+            email: customer.email,
+            phoneNumber: customer.phoneNumber,
+            fornavn: customer.fornavn,
+            efternavn: customer.efternavn,
+            deliveryDate: delivery.deliveryDate,
+          },
+        });
+
+        console.log("[LOCAL MODE] Order saved successfully:", order);
+
+        // Return success response
+        return res.status(201).json({
+          success: true,
+          message: "Order created successfully (mock mode)",
+          orderId: order.id,
+          orderData: {
+            customer: customer,
+            items: cartItems,
+            total: totalPrice,
+            delivery: delivery,
+          },
+        });
+      } catch (dbErr) {
+        console.error("[LOCAL MODE] Database error:", dbErr.message);
+        // Return mock success even if DB fails in local mode
+        return res.status(201).json({
+          success: true,
+          message: "Order created successfully (mock mode - DB unavailable)",
+          orderId: Math.floor(Math.random() * 100000),
+          orderData: {
+            customer: customer,
+            items: cartItems,
+            total: totalPrice,
+            delivery: delivery,
+          },
+        });
+      }
+    } else {
+      // Production mode - would implement real payment processing here
+      return res.status(501).json({
+        error: "Production payment processing not yet implemented",
+      });
+    }
+  } catch (err) {
+    console.error("Order creation error:", err);
+    return res.status(500).json({
+      error: err.message || "Failed to create order",
+    });
+  }
+});
+
 router.get("/", authenticate, requireRole("admin"), async (req, res) => {
   // Admin-only list orders
   try {

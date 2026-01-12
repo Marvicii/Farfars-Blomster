@@ -19,6 +19,7 @@ export default function NewProduct() {
     price_points: [100],
     events: [],
     added_product: [],
+    multiplePurchase: false,
   });
   const [eventOptions, setEventOptions] = useState([]);
   const [productOptions, setProductOptions] = useState([]);
@@ -43,7 +44,7 @@ export default function NewProduct() {
             router.push("/products");
           }
         } catch (err) {
-          router.push("/vores_udvalg");
+          router.push("/products");
         }
       } else {
         router.push("/products");
@@ -445,6 +446,23 @@ export default function NewProduct() {
               </button>
             </div>
 
+            <div className='form-group' style={{ marginTop: "1.5rem" }}>
+              <label className='checkbox-with-title'>
+                <span>Tillad fler-køb</span>
+                <input
+                  id='multiplePurchase'
+                  type='checkbox'
+                  checked={createForm.multiplePurchase}
+                  onChange={(e) =>
+                    setCreateForm((prev) => ({
+                      ...prev,
+                      multiplePurchase: e.target.checked,
+                    }))
+                  }
+                />
+              </label>
+            </div>
+
             <div className='form-group'>
               <label>Anledninger</label>
               <div className='event-adder'>
@@ -830,6 +848,41 @@ export default function NewProduct() {
         .product-checkbox input {
           cursor: pointer;
           accent-color: ${interactable.btn_main};
+        }
+        .checkbox-with-title {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 1rem;
+          padding: 0.75rem 1rem;
+          border: 2px solid ${interactable.btn_main};
+          border-radius: 0.6rem;
+          background: ${backgroundColors.whiteBackground};
+          transition: 250ms ease;
+          cursor: pointer;
+          width: 100%;
+        }
+        .checkbox-with-title:hover {
+          border-color: ${interactable.btn_hover};
+          background: ${backgroundColors.LightBackground};
+        }
+        .checkbox-with-title span {
+          font-weight: 600;
+          color: ${text.textColors};
+          margin: 0;
+        }
+        .checkbox-with-title input {
+          cursor: pointer;
+          width: 24px;
+          height: 24px;
+          accent-color: ${interactable.btn_main};
+        }
+        .checkbox-with-title:has(input:checked) {
+          background: ${interactable.btn_hover};
+          border-color: ${interactable.btn_hover};
+        }
+        .checkbox-with-title:has(input:checked) span {
+          color: ${text.altTextColors};
         }
         button {
           display: inline-flex;

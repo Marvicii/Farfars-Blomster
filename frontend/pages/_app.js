@@ -5,6 +5,7 @@ import Footer from "../compontents/footer";
 import { useEffect, useState } from "react";
 import { storeInformationAPI } from "../services/api";
 import { text } from "../assets/styles/variables";
+import { CartProvider } from "../context/CartContext";
 
 export default function App({ Component, pageProps }) {
   const [storeInfo, setStoreInfo] = useState(null);
@@ -55,93 +56,95 @@ export default function App({ Component, pageProps }) {
   const country = storeInfo?.country || "Danmark";
 
   return (
-    <div suppressHydrationWarning>
-      <Head>
-        {/* Primary Meta Tags */}
-        <title>{storeName}</title>
-        <meta name='title' content={storeName} />
-        <meta name='description' content={description} />
-        <meta name='viewport' content='width=device-width, initial-scale=1' />
-        <meta charSet='utf-8' />
-        <meta name='language' content='Danish' />
+    <CartProvider>
+      <div suppressHydrationWarning>
+        <Head>
+          {/* Primary Meta Tags */}
+          <title>{storeName}</title>
+          <meta name='title' content={storeName} />
+          <meta name='description' content={description} />
+          <meta name='viewport' content='width=device-width, initial-scale=1' />
+          <meta charSet='utf-8' />
+          <meta name='language' content='Danish' />
 
-        {/* Open Graph / Facebook */}
-        <meta property='og:type' content='website' />
-        <meta property='og:title' content={storeName} />
-        <meta property='og:description' content={description} />
-        <meta property='og:locale' content='da_DK' />
+          {/* Open Graph / Facebook */}
+          <meta property='og:type' content='website' />
+          <meta property='og:title' content={storeName} />
+          <meta property='og:description' content={description} />
+          <meta property='og:locale' content='da_DK' />
 
-        {/* Structured Data for Local Business */}
-        {storeInfo && (
-          <script
-            type='application/ld+json'
-            dangerouslySetInnerHTML={{
-              __html: JSON.stringify({
-                "@context": "https://schema.org",
-                "@type": "Florist",
-                name: storeName,
-                description: description,
-                address: {
-                  "@type": "PostalAddress",
-                  streetAddress: address,
-                  addressLocality: city,
-                  postalCode: postalCode,
-                  addressCountry: country,
-                },
-                ...(storeInfo.phone && { telephone: storeInfo.phone }),
-                ...(storeInfo.email && { email: storeInfo.email }),
-                ...(storeInfo.facebook_url && {
-                  sameAs: [
-                    storeInfo.facebook_url,
-                    ...(storeInfo.instagram_url
-                      ? [storeInfo.instagram_url]
-                      : []),
-                  ].filter(Boolean),
+          {/* Structured Data for Local Business */}
+          {storeInfo && (
+            <script
+              type='application/ld+json'
+              dangerouslySetInnerHTML={{
+                __html: JSON.stringify({
+                  "@context": "https://schema.org",
+                  "@type": "Florist",
+                  name: storeName,
+                  description: description,
+                  address: {
+                    "@type": "PostalAddress",
+                    streetAddress: address,
+                    addressLocality: city,
+                    postalCode: postalCode,
+                    addressCountry: country,
+                  },
+                  ...(storeInfo.phone && { telephone: storeInfo.phone }),
+                  ...(storeInfo.email && { email: storeInfo.email }),
+                  ...(storeInfo.facebook_url && {
+                    sameAs: [
+                      storeInfo.facebook_url,
+                      ...(storeInfo.instagram_url
+                        ? [storeInfo.instagram_url]
+                        : []),
+                    ].filter(Boolean),
+                  }),
                 }),
-              }),
-            }}
-          />
-        )}
+              }}
+            />
+          )}
 
-        {/* Fonts */}
-        <link
-          href='https://fonts.googleapis.com/icon?family=Material+Symbols+Outlined'
-          rel='stylesheet'
-        />
-      </Head>
-      <a href='#main-content' className='skip-link'>
-        Gå til indhold
-      </a>
-      <Header />
-      <main id='main-content'>
-        <Component {...pageProps} />
-      </main>
-      <Footer />
-      <style jsx global>{`
-        h1 {
-          font-size: ${text.headingtext};
-          line-height: 1.2;
-        }
-        .skip-link {
-          position: absolute;
-          left: -10000px;
-          top: auto;
-          width: 1px;
-          height: 1px;
-          overflow: hidden;
-        }
-        .skip-link:focus {
-          left: 1rem;
-          top: 1rem;
-          width: auto;
-          height: auto;
-          background: white;
-          padding: 0.5rem 1rem;
-          border-radius: 0.5rem;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-          z-index: 1000;
-        }
-      `}</style>
-    </div>
+          {/* Fonts */}
+          <link
+            href='https://fonts.googleapis.com/icon?family=Material+Symbols+Outlined'
+            rel='stylesheet'
+          />
+        </Head>
+        <a href='#main-content' className='skip-link'>
+          Gå til indhold
+        </a>
+        <Header />
+        <main id='main-content'>
+          <Component {...pageProps} />
+        </main>
+        <Footer />
+        <style jsx global>{`
+          h1 {
+            font-size: ${text.headingtext};
+            line-height: 1.2;
+          }
+          .skip-link {
+            position: absolute;
+            left: -10000px;
+            top: auto;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+          }
+          .skip-link:focus {
+            left: 1rem;
+            top: 1rem;
+            width: auto;
+            height: auto;
+            background: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            z-index: 1000;
+          }
+        `}</style>
+      </div>
+    </CartProvider>
   );
 }

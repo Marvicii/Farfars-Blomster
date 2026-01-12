@@ -6,6 +6,19 @@ import {
 } from "../assets/styles/variables";
 import Button from "./button.js";
 
+/**
+ * Card Component - Reusable card that renders different types of content
+ *
+ * Props:
+ *   - type: "introduction" (hero cards) or "productCard" (product listings)
+ *   - title: Card heading
+ *   - mainText: Card description/body text
+ *   - price: Product price (productCard only)
+ *   - imageHref: Image URL for card image
+ *   - id: Product ID (productCard only)
+ *   - isAdmin: Boolean to show admin edit button (productCard only)
+ *   - href: Link destination (introduction only)
+ */
 export default function Card({
   type,
   title,
@@ -17,6 +30,7 @@ export default function Card({
   href,
   ...props
 }) {
+  // INTRODUCTION CARD - Hero/featured content card
   if (type === "introduction") {
     return (
       <>
@@ -89,15 +103,27 @@ export default function Card({
       </>
     );
   } else if (type === "productCard") {
+    // PRODUCT CARD - Product listing card with price and action button
+
+    // Determine button text and link based on admin status
+    // Admin sees "Edit" button to /product/edit/[id]
+    // Customer sees "View More" button to /product/[id]
     const buttonText = isAdmin ? "Rediger produkt" : "Se mere";
     const buttonHref = isAdmin ? `/product/edit/${id}` : `/product/${id}`;
 
     return (
       <>
         <div className='cardContainer'>
+          {/* Product Image */}
           {imageHref && <img src={imageHref} alt={title} />}
+
+          {/* Product Name */}
           <h4>{title}</h4>
+
+          {/* Product Price */}
           {price && <p>{price}</p>}
+
+          {/* Action Button - changes based on user role */}
           <Button btnText={buttonText} href={buttonHref} {...props} />
         </div>
         <style jsx>{`

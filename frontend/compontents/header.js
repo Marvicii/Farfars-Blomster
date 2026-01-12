@@ -1,3 +1,11 @@
+/**
+ * Header Component
+ *
+ * Navigation header with logo, menu toggle, navigation links, and cart badge.
+ * Handles authentication state, mobile menu, and prevents navigation reloads
+ * when already on the current page.
+ */
+
 import { useState, useEffect } from "react";
 import {
   logo,
@@ -10,26 +18,33 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { API_BASE_URL } from "../services/api";
+import { useCart } from "../context/CartContext";
 
 export default function Header() {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [user, setUser] = useState(null);
+  // State management
+  const [isMenuOpen, setIsMenuOpen] = useState(false); // Mobile menu toggle
+  const [user, setUser] = useState(null); // Logged in user data
   const router = useRouter();
+  const { totalItems } = useCart(); // Cart item count from context
 
+  // Toggle mobile menu open/closed
   const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
 
+  // Close mobile menu on window resize (desktop view)
   useEffect(() => {
     const handleResize = () => setIsMenuOpen(false);
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
+  // Update user auth state when route changes
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    // Close mobile menu when route changes
+    // Close mobile menu when navigating to different page
     setIsMenuOpen(false);
 
+    // Load user info from session storage
     try {
       const cached = sessionStorage.getItem("authUser");
       if (cached && cached !== "undefined") {
@@ -42,8 +57,12 @@ export default function Header() {
     }
   }, [router.pathname]);
 
+  /**
+   * handleLogout - Send logout request to backend and clear local auth
+   */
   async function handleLogout() {
     try {
+      // Call backend logout endpoint
       await fetch(`${API_BASE_URL}/api/auth/logout`, {
         method: "POST",
         credentials: "include",
@@ -51,10 +70,14 @@ export default function Header() {
     } catch (err) {
       console.error("Logout failed:", err);
     }
+
+    // Clear local auth state
     if (typeof window !== "undefined") {
       sessionStorage.removeItem("authUser");
     }
     setUser(null);
+
+    // Redirect to home
     router.push("/");
   }
 
@@ -115,6 +138,12 @@ export default function Header() {
           <Link
             href='/products'
             className={router.pathname === "/products" ? "active" : ""}
+            onClick={(e) => {
+              if (router.pathname === "/products") {
+                e.preventDefault();
+                setIsMenuOpen(false);
+              }
+            }}
           >
             Vores Udvalg <hr />
           </Link>
@@ -122,6 +151,12 @@ export default function Header() {
             href='/om_os'
             className={router.pathname === "/om_os" ? "active" : ""}
             style={{ display: user ? "none" : "block" }}
+            onClick={(e) => {
+              if (router.pathname === "/om_os") {
+                e.preventDefault();
+                setIsMenuOpen(false);
+              }
+            }}
           >
             Om os
             <hr />
@@ -129,6 +164,12 @@ export default function Header() {
           <Link
             href='/kontakt_os'
             className={router.pathname === "/kontakt_os" ? "active" : ""}
+            onClick={(e) => {
+              if (router.pathname === "/kontakt_os") {
+                e.preventDefault();
+                setIsMenuOpen(false);
+              }
+            }}
           >
             {user ? "Kontakt info" : "Kontakt"}
             <hr />
@@ -137,15 +178,28 @@ export default function Header() {
             <Link
               href='/orders'
               className={router.pathname === "/orders" ? "active" : ""}
+              onClick={(e) => {
+                if (router.pathname === "/orders") {
+                  e.preventDefault();
+                  setIsMenuOpen(false);
+                }
+              }}
             >
               Ordrer
               <hr />
             </Link>
           ) : null}
           <Link
-            href='/kurv'
-            className={router.pathname === "/kurv" ? "active" : ""}
+            href='/cart'
+            className={router.pathname === "/cart" ? "active" : ""}
             style={{ display: user ? "none" : "inline-flex" }}
+            id='cartLink'
+            onClick={(e) => {
+              if (router.pathname === "/cart") {
+                e.preventDefault();
+                setIsMenuOpen(false);
+              }
+            }}
           >
             <svg
               xmlns='http://www.w3.org/2000/svg'
@@ -155,6 +209,7 @@ export default function Header() {
             >
               <path d='M240-80q-33 0-56.5-23.5T160-160v-480q0-33 23.5-56.5T240-720h80q0-66 47-113t113-47q66 0 113 47t47 113h80q33 0 56.5 23.5T800-640v480q0 33-23.5 56.5T720-80H240Zm0-80h480v-480h-80v80q0 17-11.5 28.5T600-520q-17 0-28.5-11.5T560-560v-80H400v80q0 17-11.5 28.5T360-520q-17 0-28.5-11.5T320-560v-80h-80v480Zm160-560h160q0-33-23.5-56.5T480-800q-33 0-56.5 23.5T400-720ZM240-160v-480 480Z' />
             </svg>
+            {totalItems > 0 && <span className='cartBadge'>{totalItems}</span>}
           </Link>
           {user ? (
             <>
@@ -206,7 +261,7 @@ export default function Header() {
             box-sizing: border-box;
             margin: 0;
             z-index: 100;
-            box-shadow: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.5);
+            box-shadow: 0 1rem 1rem rgba(0, 0, 0, 0.5);
             justify-content: space-between;
             align-items: center;
             position: fixed;
@@ -322,13 +377,33 @@ export default function Header() {
             transition: all 0.3s ease-in-out;
           }
           nav a.active svg {
-            color: ${decorationColors.DarkDecoration};
+            fill: ${decorationColors.DarkDecoration};
             cursor: default;
             text-shadow: 0 0 0.2rem rgba(0, 0, 0, 0.3) inset;
           }
           nav a:hover:not(.active) svg {
             fill: ${interactable.btn_hover};
             transform: scale(1.1);
+          }
+
+          #cartLink {
+            position: relative;
+          }
+
+          .cartBadge {
+            position: absolute;
+            top: -0.5rem;
+            right: -0.5rem;
+            background-color: ${interactable.btn_main};
+            color: ${text.textColors};
+            border-radius: 50%;
+            width: 1.5rem;
+            height: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
           }
 
           @keyframes popIn {
@@ -419,7 +494,15 @@ export default function Header() {
             #headerBox {
               left: -6rem;
             }
-
+            #cartLink {
+              position: relative;
+              width: fit-content;
+            }
+            #cartLink span {
+              position: absolute;
+              top: -0.5rem;
+              right: -0.5rem;
+            }
             nav {
               position: absolute;
               display: flex;

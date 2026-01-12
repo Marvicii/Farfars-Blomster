@@ -9,7 +9,9 @@ CREATE TABLE products (
     thumbnail_url TEXT,
     image_urls JSONB DEFAULT '[]',
     thumbnail_urls JSONB DEFAULT '[]',
+    multiplePurchase BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+
 );
 
 CREATE TABLE users (

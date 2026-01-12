@@ -1,3 +1,10 @@
+/**
+ * Login Page
+ *
+ * Staff authentication page where users enter credentials to log in.
+ * Handles form submission, error display, and session management.
+ */
+
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { API_BASE_URL } from "../services/api";
@@ -11,13 +18,18 @@ import {
 
 export default function LoginPage() {
   const router = useRouter();
+
+  // Form state
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
+  // UI state
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [user, setUser] = useState(null);
 
+  // Check if already logged in on mount
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
@@ -30,22 +42,31 @@ export default function LoginPage() {
     }
   }, []);
 
+  /**
+   * handleSubmit - Send login credentials to backend
+   * On success: saves user to session storage and redirects to dashboard
+   */
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
     setMessage("");
     setLoading(true);
     try {
+      // Send login request to backend
       const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "include",
+        credentials: "include", // Include cookies for token storage
         body: JSON.stringify({ email, password }),
       });
       const body = await res.json().catch(() => ({}));
+
+      // Check if login failed
       if (!res.ok) {
         throw new Error(body.error || "Login failed");
       }
+
+      // Save user to session storage and redirect
       const loggedUser = body.user || null;
       if (typeof window !== "undefined") {
         sessionStorage.setItem("authUser", JSON.stringify(loggedUser));

@@ -5,10 +5,21 @@ import { useEffect, useState } from "react";
 export default function Footer() {
   const [storeInfo, setStoreInfo] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
     if (typeof window === "undefined") return;
+
+    // Get user from sessionStorage
+    try {
+      const cached = sessionStorage.getItem("authUser");
+      if (cached && cached !== "undefined") {
+        setUser(JSON.parse(cached));
+      }
+    } catch (err) {
+      console.warn("Ignoring invalid authUser cache", err);
+    }
 
     // Poll for sessionStorage data from _app.js (max 5 seconds)
     const timeout = setInterval(() => {
@@ -97,7 +108,7 @@ export default function Footer() {
           />
         </svg>
         <div id='footerContactInfo'>
-          <Link href='/' id='footerLogo'>
+          <Link href={user ? "/dashboard" : "/"} id='footerLogo'>
             <p>
               Farfars
               <br />
@@ -159,6 +170,7 @@ export default function Footer() {
           overflow: hidden;
           display: grid;
           grid-template-columns: 3fr 2fr;
+          box-shadow: 0 -0.25rem 1rem rgba(0, 0, 0, 0.5);
           gap: 2rem;
         }
         footer svg {

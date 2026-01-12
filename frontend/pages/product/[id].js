@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { productsAPI, API_BASE_URL } from "../../services/api";
+import { useCart } from "../../context/CartContext";
 import Garentee from "../../sections/product_garentee";
 import {
   decorationColors,
@@ -14,6 +15,7 @@ import {
 export default function ProductDetail() {
   const router = useRouter();
   const { id } = router.query;
+  const { addToCart } = useCart();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -23,6 +25,9 @@ export default function ProductDetail() {
   const [selectedAddOns, setSelectedAddOns] = useState(new Set());
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
+  const [isAddedToCart, setIsAddedToCart] = useState(false);
+  const [isShowingSuccess, setIsShowingSuccess] = useState(false);
+  const [quantity, setQuantity] = useState(1);
 
   useEffect(() => {
     if (id) {
@@ -121,13 +126,42 @@ export default function ProductDetail() {
   };
 
   const handleAddToCart = () => {
-    console.log({
-      productId: product.id,
-      selectedPrice,
-      customerNotes,
-      selectedAddOns: Array.from(selectedAddOns),
+    let ChoosenAddOns = Array.from(selectedAddOns).map((addonId) => {
+      const addon = relatedProducts.find((p) => p.id === addonId);
+      return {
+        id: addon.id,
+        name: addon.name,
+        price:
+          addon.price_points && addon.price_points.length > 0
+            ? Math.min(...addon.price_points)
+            : 0,
+      };
     });
-    // TODO: Add to cart logic
+
+    addToCart({
+      id: product.id,
+      name: product.name,
+      price: selectedPrice || 0,
+      quantity: quantity,
+      image_url: product.image_urls?.[0] || null,
+      customerNotes,
+      selectedAddOns: ChoosenAddOns,
+      multiplePurchase: product.multiplePurchase || false,
+    });
+    // Show button feedback
+    setIsAddedToCart(true);
+    setIsShowingSuccess(true);
+
+    // Button reverts after 1500ms
+    setTimeout(() => setIsAddedToCart(false), 1500);
+
+    // Success message disappears after 3000ms
+    setTimeout(() => setIsShowingSuccess(false), 3000);
+  };
+
+  const handleBuyNow = () => {
+    handleAddToCart();
+    router.push("/cart");
   };
 
   if (loading) return <div>Loading...</div>;
@@ -320,6 +354,37 @@ export default function ProductDetail() {
                 </div>
               </fieldset>
             ))}
+          {product.multiplePurchase && (
+            <div className='quantity-section'>
+              <label htmlFor='quantity'>Mængde:</label>
+              <div className='quantity-control'>
+                <button
+                  type='button'
+                  className='qty-btn'
+                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                >
+                  −
+                </button>
+                <input
+                  id='quantity'
+                  type='number'
+                  min='1'
+                  value={quantity}
+                  onChange={(e) =>
+                    setQuantity(Math.max(1, parseInt(e.target.value) || 1))
+                  }
+                  className='qty-input'
+                />
+                <button
+                  type='button'
+                  className='qty-btn'
+                  onClick={() => setQuantity(quantity + 1)}
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className='notes'>
@@ -333,10 +398,22 @@ export default function ProductDetail() {
             placeholder='Skriv dine ønsker her...'
           />
         </div>
+
+        {isShowingSuccess && (
+          <p className='success-message'>
+            {product.name} er blevet tilføjet til kurven
+          </p>
+        )}
         <div className='button-group'>
-          <button className='progress-btn'>Køb nu</button>
-          <button className='progress-btn' onClick={handleAddToCart}>
-            Tilføj til kurv
+          <button className='progress-btn' onClick={handleBuyNow}>
+            Køb nu
+          </button>
+          <button
+            className='progress-btn'
+            onClick={handleAddToCart}
+            disabled={isAddedToCart}
+          >
+            {isAddedToCart ? "✓" : "Tilføj til kurv"}
           </button>
         </div>
       </section>
@@ -385,6 +462,7 @@ export default function ProductDetail() {
           display: grid;
           grid-template-columns: 2fr 3fr;
           gap: 1rem 3rem;
+          transition: padding 0.3s ease;
         }
 
         .media {
@@ -555,7 +633,59 @@ export default function ProductDetail() {
           border-color: ${interactable.btn_hover};
         }
 
-        .tilkøb-section {
+        .quantity-section {
+          display: flex;
+          flex-direction: row;
+          align-items: center;
+          gap: 1rem;
+        }
+
+        .quantity-section label {
+          font-weight: 600;
+          margin: 0;
+        }
+
+        .quantity-control {
+          display: flex;
+          align-items: center;
+          gap: 1rem;
+          background: white;
+          border: 2px solid ${interactable.btn_main};
+          border-radius: 500px;
+          width: fit-content;
+        }
+
+        .qty-btn {
+          background: ${interactable.btn_main};
+          border: none;
+          padding: 0.5rem 1rem;
+          transform: scale(1.05);
+          cursor: pointer;
+          font-size: 1.3rem;
+          font-weight: 600;
+          color: ${text.altTextColors};
+          transition: all 250ms ease;
+          border-radius: 5000px;
+        }
+
+        .qty-btn:hover {
+          background: ${interactable.btn_hover};
+          transform: scale(1.15);
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .qty-input {
+          width: 60px;
+          text-align: center;
+          border: none;
+          font-size: 1.5rem;
+          font-weight: 600;
+          background: transparent;
+          padding: 0;
+        }
+
+        .qty-input:focus {
+          outline: none;
           margin: 0;
           padding: 0;
           border: none;
@@ -616,6 +746,34 @@ export default function ProductDetail() {
           justify-content: center;
           margin-top: 1rem;
         }
+
+        .success-message {
+          grid-column: 1 / span 2;
+          width: 50%;
+          text-align: center;
+          background: ${decorationColors.DarkDecoration};
+          color: ${text.altTextColors};
+          padding: 1rem 2rem;
+          border-radius: 0.75rem;
+          font-weight: 600;
+          margin: 0.5rem 0 0 0;
+          margin: 0 auto;
+          font-size: 1rem;
+          max-height: 50vh;
+          overflow: hidden;
+          height: fit-content;
+          animation: appearIn 250ms ease-in-out;
+        }
+        @keyframes appearIn {
+          0% {
+            max-height: 0;
+            padding: 0;
+          }
+          100% {
+            max-height: 50vh;
+            padding: 1rem 2rem;
+          }
+        }
         .button-group .progress-btn {
           padding: 1rem 2rem;
           border-radius: 0.75rem;
@@ -628,11 +786,18 @@ export default function ProductDetail() {
           box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
           transition: all 250ms ease;
         }
-        .button-group .progress-btn:hover {
+        .button-group .progress-btn:hover:not(:disabled) {
           background: ${interactable.btn_hover};
           color: ${text.altTextColors};
           box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
           transform: translateY(-2px) scale(1.05);
+        }
+        .button-group .progress-btn:disabled {
+          background: ${decorationColors.DarkDecoration};
+          color: ${text.altTextColors};
+          cursor: not-allowed;
+          box-shadow: none;
+          opacity: 0.9;
         }
 
         /* Tablet: 641px - 1007px */
@@ -647,6 +812,9 @@ export default function ProductDetail() {
             grid-column: 1 / span 2;
             width: 80%;
             margin: 0 auto;
+          }
+          .success-message {
+            width: 80%;
           }
         }
 
@@ -668,6 +836,10 @@ export default function ProductDetail() {
           }
           .button-group {
             grid-column: 1;
+          }
+          .success-message {
+            grid-column: 1 / span 1;
+            width: 100%;
           }
         }
       `}</style>

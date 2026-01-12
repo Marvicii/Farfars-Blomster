@@ -1,25 +1,45 @@
+/**
+ * API Service Module
+ *
+ * Centralized API communication layer with reusable fetch wrapper and organized
+ * API endpoint methods. Handles error handling, credentials, and request formatting.
+ */
+
+// Backend API base URL - from env var or localhost default
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5038";
 
-// Generic fetch wrapper with error handling
+/**
+ * apiFetch - Generic fetch wrapper with error handling
+ *
+ * Features:
+ * - Automatically adds JSON headers
+ * - Includes credentials (cookies) for auth
+ * - Throws descriptive errors on failure
+ * - Provides helpful message if backend is unreachable
+ */
 async function apiFetch(endpoint, options = {}) {
   const url = `${API_BASE_URL}${endpoint}`;
 
   try {
+    // Make fetch request with merged options
     const response = await fetch(url, {
       headers: {
         "Content-Type": "application/json",
         ...options.headers,
       },
-      credentials: "include",
+      credentials: "include", // Include cookies for authentication
       ...options,
     });
 
+    // Check if response was successful
     if (!response.ok) {
       throw new Error(`API Error: ${response.status} ${response.statusText}`);
     }
 
+    // Parse and return JSON response
     return await response.json();
   } catch (error) {
+    // Friendly error if backend is not reachable
     if (error.message === "Failed to fetch") {
       throw new Error(
         "Unable to connect to backend server. Make sure it is running on " +
@@ -31,10 +51,18 @@ async function apiFetch(endpoint, options = {}) {
   }
 }
 
-// Products API
+/**
+ * Products API - All product-related endpoints
+ *
+ * Methods handle product CRUD operations and filtering
+ */
 export const productsAPI = {
-  // Get all products with optional filters
+  /**
+   * Get all products with optional filters
+   * Params: sort (newest/oldest), events (array), search (string)
+   */
   getAll: (params = {}) => {
+    // Build query string from filter parameters
     const query = new URLSearchParams();
     if (params.sort) query.append("sort", params.sort);
     if (params.events && params.events.length)
@@ -57,6 +85,7 @@ export const productsAPI = {
       `/api/products/event/${encodeURIComponent(eventName)}/oldest-image`
     ),
 
+  // Get list of all available event names
   getEventNames: () => apiFetch(`/api/products/event_names`),
 
   // Create new product
@@ -66,7 +95,7 @@ export const productsAPI = {
       body: JSON.stringify(productData),
     }),
 
-  // Update product
+  // Update existing product
   update: (id, productData) =>
     apiFetch(`/api/products/${id}`, {
       method: "PUT",
@@ -80,9 +109,11 @@ export const productsAPI = {
     }),
 };
 
-// Store Information API
+/**
+ * Store Information API - Store details and configuration
+ */
 export const storeInformationAPI = {
-  // Get store contact + opening hours
+  // Get store contact info and opening hours
   getOpeningAndContact: () =>
     apiFetch(`/api/store-information/contact-and-opening-hours`),
 
@@ -90,5 +121,5 @@ export const storeInformationAPI = {
   getBasic: () => apiFetch(`/api/store-information/basic`),
 };
 
-// Export the base URL if needed elsewhere
+// Export the base URL if needed elsewhere in the app
 export { API_BASE_URL };

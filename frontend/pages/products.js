@@ -11,22 +11,40 @@ import {
 import Card from "../compontents/card";
 import Button from "../compontents/button";
 import Garentee from "../sections/product_garentee";
+import { useCart } from "../context/CartContext";
 
+/**
+ * Products Page (Vores Udvalg / Our Selection)
+ *
+ * Main products listing page with:
+ * - Product grid display (12 items per page)
+ * - Sorting by date (newest/oldest)
+ * - Filtering by event type
+ * - Search functionality with debounce
+ * - Admin edit functionality
+ * - Pagination
+ */
 export default function VoresUdvalg() {
   const router = useRouter();
+
+  // State: products, loading, and error handling
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  // User and UI state
   const [user, setUser] = useState(null);
-  const [sort, setSort] = useState("newest");
-  const [selectedEvent, setSelectedEvent] = useState("");
-  const [searchTerm, setSearchTerm] = useState("");
-  const [eventOptions, setEventOptions] = useState([]);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [sort, setSort] = useState("newest"); // Sort order
+  const [selectedEvent, setSelectedEvent] = useState(""); // Event filter
+  const [searchTerm, setSearchTerm] = useState(""); // Search query
+  const [eventOptions, setEventOptions] = useState([]); // Available events list
+  const [currentPage, setCurrentPage] = useState(1); // Current pagination page
   const itemsPerPage = 12;
 
+  // Load user session and event options on mount
   useEffect(() => {
     loadEventNames();
+    // Load authenticated user from session storage
     if (typeof window !== "undefined") {
       const cached = sessionStorage.getItem("authUser");
       if (cached && cached !== "undefined") {
@@ -42,11 +60,12 @@ export default function VoresUdvalg() {
   // Handle query parameters for event filter and fetch products
   useEffect(() => {
     if (router.isReady) {
+      // Check if URL has event query parameter
       if (router.query.events) {
         setSelectedEvent(router.query.events);
       }
       setCurrentPage(1);
-      // Fetch products with the correct filters
+      // Fetch products with filters from URL
       fetchProducts({
         sort,
         events: router.query.events ? [router.query.events] : [],
@@ -55,6 +74,10 @@ export default function VoresUdvalg() {
     }
   }, [router.isReady]);
 
+  /**
+   * getEventNames - Fetch event names from API or return cached version
+   * Uses session storage to avoid repeated API calls
+   */
   const getEventNames = async () => {
     if (sessionStorage.getItem("eventNames")) {
       return JSON.parse(sessionStorage.getItem("eventNames"));
@@ -64,6 +87,9 @@ export default function VoresUdvalg() {
     return data;
   };
 
+  /**
+   * loadEventNames - Load available events and populate dropdown
+   */
   const loadEventNames = async () => {
     try {
       const names = await getEventNames();
@@ -73,6 +99,10 @@ export default function VoresUdvalg() {
     }
   };
 
+  /**
+   * fetchProducts - Fetch products from API with filters
+   * Params: sort (newest/oldest), events (array), search (string)
+   */
   const fetchProducts = async (
     filters = {
       sort,
@@ -92,6 +122,9 @@ export default function VoresUdvalg() {
     }
   };
 
+  /**
+   * handleSortChange - Update sort order and refetch products
+   */
   const handleSortChange = async (e) => {
     const value = e.target.value;
     setSort(value);
@@ -103,6 +136,9 @@ export default function VoresUdvalg() {
     });
   };
 
+  /**
+   * handleEventChange - Update event filter and refetch products
+   */
   const handleEventChange = async (e) => {
     const value = e.target.value;
     setSelectedEvent(value);
@@ -114,6 +150,7 @@ export default function VoresUdvalg() {
     });
   };
 
+  // Debounced search - wait 250ms after user stops typing before fetching
   useEffect(() => {
     if (!router.isReady) return;
 
@@ -132,9 +169,10 @@ export default function VoresUdvalg() {
     return () => clearTimeout(debounce);
   }, [searchTerm, router.isReady, sort, selectedEvent]);
 
+  // Check if user is admin for edit permissions
   const isAdmin = user?.role === "admin";
 
-  // Calculate pagination
+  // Pagination calculations
   const totalPages = Math.ceil(products.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const paginatedProducts = products.slice(
@@ -142,6 +180,10 @@ export default function VoresUdvalg() {
     startIndex + itemsPerPage
   );
 
+  /**
+   * getPaginationPages - Generate page numbers to show
+   * Shows current page ± 2 pages (5 pages total)
+   */
   const getPaginationPages = () => {
     const pages = [];
     const maxPagesToShow = 5; // Current + 2 before + 2 after

@@ -21,6 +21,7 @@ export default function EditProduct() {
     price_points: [100],
     events: [],
     added_product: [],
+    multiplePurchase: false,
   });
   const [eventOptions, setEventOptions] = useState([]);
   const [productOptions, setProductOptions] = useState([]);
@@ -49,7 +50,7 @@ export default function EditProduct() {
           router.push("/products");
         }
       } else {
-        router.push("/vores_udvalg");
+        router.push("/products");
       }
     }
     loadEventNames();
@@ -74,6 +75,7 @@ export default function EditProduct() {
           : [100],
         events: product.events || [],
         added_product: product.added_product || [],
+        multiplePurchase: product.multiplePurchase || false,
         image_count: product.image_urls?.length || 0,
       };
       setEditForm(formData);
@@ -357,6 +359,7 @@ export default function EditProduct() {
       formData.append("price_points", JSON.stringify(validPrices));
       formData.append("events", JSON.stringify(editForm.events));
       formData.append("added_product", JSON.stringify(editForm.added_product));
+      formData.append("multiplePurchase", editForm.multiplePurchase);
 
       // Separate existing and new images
       const existingUrls = allImages
@@ -389,7 +392,7 @@ export default function EditProduct() {
       setMessage("Produkt opdateret");
       scrollToTop();
       setTimeout(() => {
-        router.push("/vores_udvalg");
+        router.push("/products");
       }, 800);
     } catch (err) {
       showError(err.message || "Fejl ved opdatering af produkt");
@@ -549,6 +552,23 @@ export default function EditProduct() {
               <button type='button' onClick={addPricePoint} className='btn-add'>
                 + Tilføj prispunkt
               </button>
+            </div>
+
+            <div className='form-group' style={{ marginTop: "1.5rem" }}>
+              <label className='checkbox-with-title'>
+                <span>Tillad fler-køb</span>
+                <input
+                  id='multiplePurchase'
+                  type='checkbox'
+                  checked={editForm.multiplePurchase}
+                  onChange={(e) =>
+                    setEditForm((prev) => ({
+                      ...prev,
+                      multiplePurchase: e.target.checked,
+                    }))
+                  }
+                />
+              </label>
             </div>
 
             <div className='form-group'>
@@ -717,18 +737,20 @@ export default function EditProduct() {
           </div>
         </div>
 
-        <button type='submit' disabled={submitting} className='btn-submit'>
-          {submitting ? "Gemmer..." : "Gem ændringer"}
-        </button>
+        <div id='edit-product-actions'>
+          <button type='submit' disabled={submitting} className='btn-submit'>
+            {submitting ? "Gemmer..." : "Gem ændringer"}
+          </button>
 
-        <button
-          type='button'
-          onClick={() => setConfirmDeleteOpen(true)}
-          disabled={submitting}
-          className='btn-delete'
-        >
-          Slet produkt
-        </button>
+          <button
+            type='button'
+            onClick={() => setConfirmDeleteOpen(true)}
+            disabled={submitting}
+            className='btn-delete'
+          >
+            Slet produkt
+          </button>
+        </div>
       </form>
 
       <style jsx>{`
@@ -769,6 +791,14 @@ export default function EditProduct() {
           gap: 1.5rem;
           align-items: start;
         }
+        #edit-product-actions {
+          display: flex;
+          gap: 1rem;
+          justify-content: center;
+          align-items: center;
+          flex-wrap: nowrap;
+          flex-direction: row;
+        }
         @media (max-width: 1024px) and (min-width: 721px) {
           .form-layout .form-grid {
             grid-template-columns: 1fr 1fr;
@@ -805,23 +835,22 @@ export default function EditProduct() {
         .btn-submit {
           width: fit-content;
           margin: 0 auto;
-          grid-column: 1 / -1;
         }
         .btn-delete {
           width: fit-content;
           margin: 0 auto;
-          grid-column: 1 / -1;
           padding: 0.6rem 1.5rem;
           border: 2px solid ${errorColors.errorBackground};
-          border-radius: 0.6rem;
-          background-color: transparent;
-          color: ${errorColors.errorBackground};
+          border-radius: 500px;
+          background-color: ${errorColors.errorBackground};
+          color: ${text.altTextColors};
           font-weight: 600;
           cursor: pointer;
           transition: all 0.3s ease;
         }
-        .btn-delete:hover:not(:disabled) {
-          background-color: ${errorColors.errorBackground};
+        .btn-delete:hover {
+          background-color: ${errorColors.errorHover} !important;
+          border-color: ${errorColors.errorHover};
           color: white;
         }
         .btn-delete:disabled {
@@ -926,6 +955,64 @@ export default function EditProduct() {
           gap: 0.5rem;
           font-weight: normal;
           color: ${text.textColors};
+        }
+        .checkbox-label-inline {
+          display: flex;
+          align-items: center;
+          gap: 0.75rem;
+          font-weight: normal;
+          color: ${text.textColors};
+          cursor: pointer;
+          padding: 0.75rem 1rem;
+          border: 2px solid ${interactable.btn_main};
+          border-radius: 0.6rem;
+          background: ${backgroundColors.whiteBackground};
+          transition: 250ms ease;
+        }
+        .checkbox-label-inline:hover {
+          border-color: ${interactable.btn_hover};
+          background: ${backgroundColors.LightBackground};
+        }
+        .checkbox-label-inline input {
+          cursor: pointer;
+          width: 20px;
+          height: 20px;
+          accent-color: ${interactable.btn_main};
+        }
+        .checkbox-with-title {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 1rem;
+          padding: 0.75rem 1rem;
+          border: 2px solid ${interactable.btn_main};
+          border-radius: 0.6rem;
+          background: ${backgroundColors.whiteBackground};
+          transition: 250ms ease;
+          cursor: pointer;
+          width: 100%;
+        }
+        .checkbox-with-title:hover {
+          border-color: ${interactable.btn_hover};
+          background: ${backgroundColors.LightBackground};
+        }
+        .checkbox-with-title span {
+          font-weight: 600;
+          color: ${text.textColors};
+          margin: 0;
+        }
+        .checkbox-with-title input {
+          cursor: pointer;
+          width: 24px;
+          height: 24px;
+          accent-color: ${interactable.btn_main};
+        }
+        .checkbox-with-title:has(input:checked) {
+          background: ${interactable.btn_hover};
+          border-color: ${interactable.btn_hover};
+        }
+        .checkbox-with-title:has(input:checked) span {
+          color: ${text.altTextColors};
         }
         .checkbox-label label,
         .product-checkbox label {

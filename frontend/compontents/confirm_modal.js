@@ -108,6 +108,9 @@ export default function ConfirmModal({
         }
         .btn-secondary:hover {
           border-color: ${interactable.btn_hover};
+          background: ${interactable.btn_hover};
+          color: ${text.altTextColors};
+          transform: translateY(-0.1rem);
           box-shadow: 0 10px 18px rgba(0, 0, 0, 0.08);
         }
         .btn-danger {
