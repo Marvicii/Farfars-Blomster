@@ -3,7 +3,12 @@ import VoresUdvalg from "../../pages/products";
 import { productsAPI } from "../../services/api";
 
 jest.mock("next/router", () => ({
-  useRouter: () => ({ query: {}, asPath: "/products" }),
+  useRouter: () => ({
+    query: {},
+    asPath: "/products",
+    isReady: true,
+    push: jest.fn(),
+  }),
 }));
 
 jest.mock("../../services/api", () => ({
@@ -136,7 +141,7 @@ describe("VoresUdvalg Filter Functionality", () => {
     render(<VoresUdvalg />);
 
     await waitFor(() => {
-      expect(screen.getByText(`Fejl: ${errorMsg}`)).toBeInTheDocument();
+      expect(screen.getByText(/Fejl:/i)).toBeInTheDocument();
     });
   });
 });

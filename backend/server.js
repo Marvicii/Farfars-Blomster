@@ -26,6 +26,7 @@ import storeInformationController from "./api/storeInformationController.js";
 import authController from "./api/authController.js"; // Authentication routes
 import ordersController from "./api/ordersController.js"; // Order management routes
 import paymentController from "./api/paymentController.js"; // Payment/checkout routes
+import notesController from "./api/notesController.js"; // Worker notes routes
 
 // Database and utilities
 import { fileURLToPath } from "url";
@@ -43,7 +44,7 @@ app.use(
   cors({
     origin: origin, // Allow requests from frontend URL
     credentials: true, // Allow cookies to be sent
-    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
@@ -73,6 +74,7 @@ app.use("/api/store-information", storeInformationController);
 app.use("/api/auth", authController); // Login/register/logout
 app.use("/api/orders", ordersController); // Admin order operations
 app.use("/api/payment", paymentController); // Payment and checkout
+app.use("/api/notes", notesController); // Worker notes
 
 /**
  * startServer - Initialize database and start Express server

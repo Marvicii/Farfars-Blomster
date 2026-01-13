@@ -189,6 +189,21 @@ export default function Header() {
               <hr />
             </Link>
           ) : null}
+          {user ? (
+            <Link
+              href='/notes'
+              className={router.pathname === "/notes" ? "active" : ""}
+              onClick={(e) => {
+                if (router.pathname === "/notes") {
+                  e.preventDefault();
+                  setIsMenuOpen(false);
+                }
+              }}
+            >
+              Noter
+              <hr />
+            </Link>
+          ) : null}
           <Link
             href='/cart'
             className={router.pathname === "/cart" ? "active" : ""}

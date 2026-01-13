@@ -9,6 +9,59 @@ import { CartProvider } from "../context/CartContext";
 
 export default function App({ Component, pageProps }) {
   const [storeInfo, setStoreInfo] = useState(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadSocialMedia() {
+      try {
+        const cachedSocial = sessionStorage.getItem("socialMedias");
+        if (cachedSocial && cachedSocial !== "undefined") {
+          const parsed = JSON.parse(cachedSocial);
+          if (isMounted) {
+            determineSocialMediaType(parsed);
+          }
+          return;
+        }
+
+        const data = await storeInformationAPI.getSocialMedias();
+        if (isMounted && data) {
+          sessionStorage.setItem("socialMedias", JSON.stringify(data));
+          determineSocialMediaType(data);
+        }
+      } catch (e) {
+        console.error("fejlede ved at hente sociale medier:", e);
+      }
+    }
+
+    function determineSocialMediaType(socialMediaData) {
+      const socialArray = Array.isArray(socialMediaData)
+        ? socialMediaData
+        : [socialMediaData];
+      const firstItem = socialArray[0] || {};
+
+      const hasFacebook = !!firstItem.facebook_url;
+      const hasOthers =
+        firstItem.instagram_url ||
+        firstItem.tiktok_url ||
+        firstItem.twitter_url;
+
+      let mediaType = null;
+      if (hasFacebook && !hasOthers) {
+        mediaType = "facebook-only";
+      } else if (hasFacebook || hasOthers) {
+        mediaType = "multiple";
+      }
+
+      sessionStorage.setItem("multi-socialmedia", mediaType || "null");
+    }
+
+    loadSocialMedia();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   useEffect(() => {
     let isMounted = true;
     try {
@@ -104,12 +157,6 @@ export default function App({ Component, pageProps }) {
               }}
             />
           )}
-
-          {/* Fonts */}
-          <link
-            href='https://fonts.googleapis.com/icon?family=Material+Symbols+Outlined'
-            rel='stylesheet'
-          />
         </Head>
         <a href='#main-content' className='skip-link'>
           Gå til indhold

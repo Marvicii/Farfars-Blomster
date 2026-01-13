@@ -7,6 +7,7 @@ import StoreInformation from "../sections/store_information";
 import { API_BASE_URL, productsAPI } from "../services/api";
 import Image from "next/image";
 import alt_background from "../assets/images/background_alt.jpg";
+import FacebookDisplay from "../sections/facebook_display";
 import {
   backgroundColors,
   text,
@@ -200,7 +201,6 @@ export default function Home() {
           loading='lazy'
         />
       </section>
-
       <section id='productIntroduction'>
         <div id='productIntroText'>
           <h2>
@@ -281,10 +281,9 @@ export default function Home() {
           </g>
         </svg>
       </section>
-
       <Garentee />
+      <FacebookDisplay />
       <StoreInformation />
-
       <style jsx>{`
         #introduction {
           display: grid;

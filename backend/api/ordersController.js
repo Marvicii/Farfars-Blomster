@@ -1,16 +1,36 @@
-import express from "express"; // Router factory
-import { AppDataSource } from "../db/typeorm.js"; // DB access
-import { authenticate, requireRole } from "../middleware/authMiddleware.js"; // Auth guards
+/**
+ * Orders Controller
+ *
+ * Handles order management and retrieval:
+ * - Create orders from shopping cart
+ * - Retrieve orders (admin: all orders, customer: own orders)
+ * - Update order status and delivery information
+ * - Supports both Stripe payment and local development mode
+ */
 
-const router = express.Router(); // Create router
+import express from "express";
+import { repositories } from "../utils/repository.js";
+import { authenticate, requireRole } from "../middleware/authMiddleware.js";
 
+const router = express.Router();
+
+/**
+ * POST /create - Create a new order from shopping cart
+ * Public endpoint (no authentication required for guest checkout)
+ * Supports both Stripe payment and local development mode
+ * @body {Array} cartItems - Products in cart with quantity
+ * @body {Object} customer - Customer information (name, email, phone)
+ * @body {number} totalPrice - Order total amount
+ * @body {Object} delivery - Delivery address and options
+ * @returns {Object} Order confirmation or Stripe session
+ */
 router.post("/create", async (req, res) => {
   // Public order creation endpoint
   try {
     const { cartItems, totalPrice, customer, delivery, paymentInfo } = req.body;
 
     // Validate required fields
-    if (!cartItems || !customer || !totalPrice === undefined) {
+    if (!cartItems || !customer || totalPrice === undefined) {
       return res.status(400).json({
         error: "Missing required fields: cartItems, customer, totalPrice",
       });
@@ -21,34 +41,27 @@ router.post("/create", async (req, res) => {
 
     if (isLocal) {
       // Mock successful order response for local development
-      console.log("[LOCAL MODE] Creating mock order with data:", {
-        customer,
-        cartItems,
-        totalPrice,
-        delivery,
-        paymentInfo: { ...paymentInfo, cardNumber: "****" }, // Don't log full card number
-      });
 
       // Save to database
       try {
-        const order = await AppDataSource.getRepository("Order").save({
+        const orderRepo = repositories.Order();
+        const order = await orderRepo.save({
           products: JSON.stringify(cartItems), // Store cart items as JSON
           total_amount: totalPrice,
-          delivery: delivery.isDelivery || false,
-          delivery_address: delivery.isDelivery
+          delivery: delivery?.isDelivery || false,
+          delivery_address: delivery?.isDelivery
             ? `${delivery.address}, ${delivery.townName} ${delivery.postalCode}`
             : null,
-          // Store customer info as metadata in products JSONB
+          // Store customer info as metadata
           customer_info: {
             email: customer.email,
-            phoneNumber: customer.phoneNumber,
-            fornavn: customer.fornavn,
-            efternavn: customer.efternavn,
-            deliveryDate: delivery.deliveryDate,
+            phone: customer.phoneNumber || customer.phone,
+            firstName: customer.fornavn || customer.firstName,
+            lastName: customer.efternavn || customer.lastName,
+            deliveryDate: delivery?.deliveryDate || null,
+            notes: customer.notes || null,
           },
         });
-
-        console.log("[LOCAL MODE] Order saved successfully:", order);
 
         // Return success response
         return res.status(201).json({
@@ -94,7 +107,22 @@ router.post("/create", async (req, res) => {
 router.get("/", authenticate, requireRole("admin"), async (req, res) => {
   // Admin-only list orders
   try {
-    const orders = await AppDataSource.getRepository("Order").find({
+    // Cleanup: Delete delivered orders older than 14 days
+    const fourteenDaysAgo = new Date();
+    fourteenDaysAgo.setDate(fourteenDaysAgo.getDate() - 14);
+
+    const orderRepo = repositories.Order();
+
+    // Find and delete old delivered orders
+    await orderRepo
+      .createQueryBuilder()
+      .delete()
+      .where("delivered_at IS NOT NULL")
+      .andWhere("delivered_at < :cutoffDate", { cutoffDate: fourteenDaysAgo })
+      .execute();
+
+    // Fetch remaining orders
+    const orders = await orderRepo.find({
       order: { created_at: "DESC" },
     }); // Fetch newest first
     return res.json(orders); // Return orders
@@ -108,17 +136,17 @@ router.get("/", authenticate, requireRole("admin"), async (req, res) => {
 router.get("/:id", authenticate, requireRole("admin"), async (req, res) => {
   // Admin-only single order
   try {
-    const order = await AppDataSource.getRepository("Order").findOneBy({
+    const order = await repositories.Order().findOneBy({
       id: parseInt(req.params.id, 10),
-    }); // Lookup by id
+    });
     if (!order) {
-      return res.status(404).json({ error: "Order not found" }); // 404 if missing
+      return res.status(404).json({ error: "Order not found" });
     }
-    return res.json(order); // Return order
+    return res.json(order);
   } catch (err) {
     return res
       .status(500)
-      .json({ error: err.message || "Failed to fetch order" }); // Error response
+      .json({ error: err.message || "Failed to fetch order" });
   }
 });
 
@@ -128,17 +156,16 @@ router.patch("/:id", authenticate, requireRole("admin"), async (req, res) => {
     const updates = {}; // Collect partial updates
     const { delivery, delivered_at, delivery_address } = req.body; // Allowed fields
     if (typeof delivery === "boolean") updates.delivery = delivery; // Toggle delivery flag
-    if (delivered_at) updates.delivered_at = delivered_at; // Set delivered timestamp
+    if (delivered_at !== undefined) updates.delivered_at = delivered_at; // Set or clear delivered timestamp
     if (delivery_address !== undefined)
       updates.delivery_address = delivery_address; // Update address if provided
 
-    await AppDataSource.getRepository("Order").update(
-      { id: parseInt(req.params.id, 10) },
-      updates
-    ); // Apply patch
-    const updated = await AppDataSource.getRepository("Order").findOneBy({
+    await repositories
+      .Order()
+      .update({ id: parseInt(req.params.id, 10) }, updates);
+    const updated = await repositories.Order().findOneBy({
       id: parseInt(req.params.id, 10),
-    }); // Fetch updated row
+    });
     if (!updated) {
       return res.status(404).json({ error: "Order not found" }); // 404 if missing after update
     }

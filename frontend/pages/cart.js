@@ -270,45 +270,47 @@ export default function CartPage() {
               </div>
 
               {/* Conditional Delivery Address Fields */}
-              {isDelivery && (
-                <>
-                  <div className='form-group'>
-                    <label htmlFor='address'>Adresse:</label>
-                    <input
-                      id='address'
-                      type='text'
-                      value={address}
-                      onChange={(e) => setAddress(e.target.value)}
-                      placeholder='Vej og nummer'
-                      required={isDelivery}
-                    />
-                  </div>
-                  <div className='form-row'>
+              <div className='delivery-fields-container'>
+                {isDelivery && (
+                  <>
                     <div className='form-group'>
-                      <label htmlFor='townName'>By:</label>
+                      <label htmlFor='address'>Adresse:</label>
                       <input
-                        id='townName'
+                        id='address'
                         type='text'
-                        value={townName}
-                        onChange={(e) => setTownName(e.target.value)}
-                        placeholder='Ringsted'
+                        value={address}
+                        onChange={(e) => setAddress(e.target.value)}
+                        placeholder='Vej og nummer'
                         required={isDelivery}
                       />
                     </div>
-                    <div className='form-group'>
-                      <label htmlFor='postalCode'>Postnummer:</label>
-                      <input
-                        id='postalCode'
-                        type='number'
-                        value={postalCode}
-                        onChange={(e) => setPostalCode(e.target.value)}
-                        placeholder='4100'
-                        required={isDelivery}
-                      />
+                    <div className='form-row'>
+                      <div className='form-group'>
+                        <label htmlFor='townName'>By:</label>
+                        <input
+                          id='townName'
+                          type='text'
+                          value={townName}
+                          onChange={(e) => setTownName(e.target.value)}
+                          placeholder='Ringsted'
+                          required={isDelivery}
+                        />
+                      </div>
+                      <div className='form-group'>
+                        <label htmlFor='postalCode'>Postnummer:</label>
+                        <input
+                          id='postalCode'
+                          type='number'
+                          value={postalCode}
+                          onChange={(e) => setPostalCode(e.target.value)}
+                          placeholder='4100'
+                          required={isDelivery}
+                        />
+                      </div>
                     </div>
-                  </div>
-                </>
-              )}
+                  </>
+                )}
+              </div>
             </fieldset>
           </form>
           {/* Button Group - navigation and checkout actions */}
@@ -404,6 +406,7 @@ export default function CartPage() {
           border: none;
           padding: 0;
           margin: 0;
+          transition: all 200ms ease;
         }
 
         .form-section legend {
@@ -438,11 +441,7 @@ export default function CartPage() {
         .date-input-wrapper {
           display: flex;
           align-items: center;
-          background: linear-gradient(
-            135deg,
-            ${backgroundColors.LightBackground} 0%,
-            ${backgroundColors.DarkBackground} 100%
-          );
+          background: ${backgroundColors.actuallyWhite};
           border: 2px solid ${interactable.btn_main};
           border-radius: 500px;
           width: fit-content;
@@ -519,7 +518,7 @@ export default function CartPage() {
           padding: 0.65rem 0.85rem;
           border: 2px solid ${interactable.btn_main};
           border-radius: 0.8rem;
-          background: ${backgroundColors.whiteBackground};
+          background: ${backgroundColors.actuallyWhite};
           box-shadow: 0 8px 16px rgba(0, 0, 0, 0.03);
           transition: 250ms ease;
           cursor: pointer;
@@ -530,7 +529,6 @@ export default function CartPage() {
         .form-group.delivery-checkbox label:hover {
           border-color: ${interactable.btn_hover};
           box-shadow: 0 12px 20px rgba(0, 0, 0, 0.05);
-          background: ${backgroundColors.LightBackground};
         }
 
         .form-group.delivery-checkbox label:has(input:checked) {
@@ -551,6 +549,21 @@ export default function CartPage() {
 
         .form-group.delivery-checkbox label:has(input:checked):hover span {
           color: ${text.altTextColors};
+        }
+
+        .delivery-fields-container {
+          display: flex;
+          flex-direction: column;
+          gap: 1rem;
+          max-height: 0;
+          overflow: hidden;
+          transition: 400ms ease;
+          opacity: 0;
+        }
+
+        .delivery-fields-container:has(.form-group) {
+          max-height: 500px;
+          opacity: 1;
         }
 
         .form-group.delivery-checkbox input {

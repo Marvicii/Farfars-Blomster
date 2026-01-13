@@ -1,101 +1,39 @@
+/**
+ * Products Controller
+ *
+ * Handles all product-related API endpoints:
+ * - Retrieve products with filtering, sorting, and search
+ * - Manage events associated with products
+ * - CRUD operations for products (admin only)
+ * - Image upload and processing for product listings
+ */
+
 import express from "express";
-import { AppDataSource } from "../db/typeorm.js";
+import { repositories } from "../utils/repository.js";
+import { parseIntArray, parseTextArray } from "../utils/validation.js";
 import { authenticate, requireRole } from "../middleware/authMiddleware.js";
 import { upload } from "../middleware/uploadMiddleware.js";
 import { processImage, deleteImages } from "../middleware/imageProcessor.js";
 
 const router = express.Router();
 
-const parseIntArray = (value) => {
-  if (!value) return [];
-  if (Array.isArray(value))
-    return value
-      .map((v) => parseInt(v, 10))
-      .filter((v) => !isNaN(v))
-      .sort((a, b) => a - b);
-
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-
-    // Check for JSON array format FIRST
-    if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
-      try {
-        const parsed = JSON.parse(trimmed);
-        if (Array.isArray(parsed)) {
-          return parsed
-            .map((v) => parseInt(v, 10))
-            .filter((v) => !isNaN(v))
-            .sort((a, b) => a - b);
-        }
-      } catch (e) {
-        return [];
-      }
-    }
-
-    // Then support comma-separated query strings (e.g., "1,2,3")
-    if (trimmed.includes(",")) {
-      return trimmed
-        .split(",")
-        .map((v) => parseInt(v.trim(), 10))
-        .filter((v) => !isNaN(v))
-        .sort((a, b) => a - b);
-    }
-
-    // Try to parse as single integer
-    const single = parseInt(trimmed, 10);
-    if (!isNaN(single)) {
-      return [single];
-    }
-  }
-
-  return [];
-};
-
-// Parse text array inputs robustly: array, JSON string, comma-separated string
-const parseTextArray = (value) => {
-  if (!value) return [];
-  if (Array.isArray(value)) {
-    return value
-      .map((v) => (v ?? "").toString().trim())
-      .filter((v) => v.length > 0);
-  }
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    // If it's a JSON array string
-    if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
-      try {
-        const parsed = JSON.parse(trimmed);
-        if (Array.isArray(parsed)) {
-          return parsed
-            .map((v) => (v ?? "").toString().trim())
-            .filter((v) => v.length > 0);
-        }
-      } catch (e) {
-        // fall through to CSV parsing
-      }
-    }
-    // Comma-separated string
-    if (trimmed.includes(",")) {
-      return trimmed
-        .split(",")
-        .map((v) => v.trim())
-        .filter((v) => v.length > 0);
-    }
-    // Single string
-    return trimmed.length ? [trimmed] : [];
-  }
-  return [];
-};
-
-// Get all products with optional sorting, event filtering, and search
+/**
+ * GET / - Retrieve all products with filtering, sorting, and search
+ * Query parameters:
+ *   - sort: 'newest' | 'oldest' | 'cheapest' | 'most_expensive'
+ *   - events: CSV or JSON array of event names to filter by
+ *   - search: Text search in product name and description
+ * Returns: Array of products matching criteria
+ */
 router.get("/", async (req, res) => {
   try {
     const { sort, events, search } = req.query;
     const eventFilter = parseTextArray(events);
     const searchTerm = (search || "").toString().trim().toLowerCase();
 
-    const products = await AppDataSource.getRepository("Product").find();
+    const products = await repositories.Product().find();
 
+    // Helper to find minimum price from price_points array
     const minPrice = (arr) => {
       const nums = (arr || [])
         .map((n) => parseInt(n, 10))
@@ -161,10 +99,13 @@ router.get("/", async (req, res) => {
   }
 });
 
-// Get event names (unique)
+/**
+ * GET /event_names - Retrieve all unique event names from products
+ * Returns: Array of unique event names for filtering/categorization
+ */
 router.get("/event_names", async (req, res) => {
   try {
-    const products = await AppDataSource.getRepository("Product").find();
+    const products = await repositories.Product().find();
     const allEvents = products.map((p) => p.events || []).flat();
     const defaults = ["Bryllup", "Begravelse", "Jubilæum", "Tak for hjælpen"];
     const uniqueEvents = [...new Set([...defaults, ...allEvents])].sort();
@@ -181,11 +122,14 @@ router.get("/event_names", async (req, res) => {
 router.get("/events/oldest-images", async (req, res) => {
   try {
     const defaults = ["Bryllup", "Begravelse", "Jubilæum", "Tak for hjælpen"];
-    const products = await AppDataSource.getRepository("Product").find();
+    const products = await repositories.Product().find();
+
+    console.log(`[DEBUG] Found ${products.length} products`);
     const result = {};
 
     for (const eventName of defaults) {
       // Filter products that have this event and have images
+      // Events are stored as arrays in the product record
       const filtered = products.filter((p) => {
         const events = Array.isArray(p.events) ? p.events : [];
         const hasImage = p.thumbnail_url && p.thumbnail_url.length > 0;
@@ -206,10 +150,15 @@ router.get("/events/oldest-images", async (req, res) => {
       }
     }
 
+    console.log(
+      `[DEBUG] Returning result with ${Object.keys(result).length} events`
+    );
     res.json(result);
   } catch (err) {
-    console.error("Error fetching oldest product images:", err.message);
-    res.status(500).json({ error: "Failed to fetch product images" });
+    console.error("Error fetching oldest product images:", err);
+    res
+      .status(500)
+      .json({ error: "Failed to fetch product images", details: err.message });
   }
 });
 
@@ -217,7 +166,7 @@ router.get("/events/oldest-images", async (req, res) => {
 router.get("/event/:eventName/oldest-image", async (req, res) => {
   try {
     const { eventName } = req.params;
-    const products = await AppDataSource.getRepository("Product").find();
+    const products = await repositories.Product().find();
 
     // Filter products that have this event and have images
     const filtered = products.filter((p) => {
@@ -251,7 +200,7 @@ router.get("/event/:eventName/oldest-image", async (req, res) => {
 // Get product by ID
 router.get("/:id", async (req, res) => {
   try {
-    const product = await AppDataSource.getRepository("Product").findOneBy({
+    const product = await repositories.Product().findOneBy({
       id: parseInt(req.params.id, 10),
     });
     if (!product) return res.status(404).json({ error: "Product not found" });
@@ -261,7 +210,12 @@ router.get("/:id", async (req, res) => {
   }
 });
 
-// Create product
+/**
+ * POST / - Create a new product with image uploads (admin only)
+ * Requires: Authentication + admin role
+ * Body: name, description, price_points (array), events (array), images (multipart upload)
+ * Returns: Created product object
+ */
 router.post(
   "/",
   authenticate,
@@ -296,7 +250,7 @@ router.post(
       const thumbnail_url = processedImages[0].thumbnail;
       const image_urls = processedImages.map((img) => img.original);
 
-      const productRepo = AppDataSource.getRepository("Product");
+      const productRepo = repositories.Product();
       const product = productRepo.create({
         name,
         description,
@@ -320,7 +274,12 @@ router.post(
   }
 );
 
-// Update product
+/**
+ * PUT /:id - Update an existing product (admin only)
+ * Requires: Authentication + admin role
+ * Body: name, description, price_points, events, images (optional)
+ * Returns: Updated product object
+ */
 router.put(
   "/:id",
   authenticate,
@@ -337,7 +296,7 @@ router.put(
         keep_images,
         multiplePurchase,
       } = req.body;
-      const productRepo = AppDataSource.getRepository("Product");
+      const productRepo = repositories.Product();
       const existing = await productRepo.findOneBy({
         id: parseInt(req.params.id, 10),
       });
@@ -414,10 +373,14 @@ router.put(
   }
 );
 
-// Delete product
+/**
+ * DELETE /:id - Delete a product and associated images (admin only)
+ * Requires: Authentication + admin role
+ * Returns: Confirmation message
+ */
 router.delete("/:id", authenticate, requireRole("admin"), async (req, res) => {
   try {
-    const productRepo = AppDataSource.getRepository("Product");
+    const productRepo = repositories.Product();
     const product = await productRepo.findOneBy({
       id: parseInt(req.params.id, 10),
     });

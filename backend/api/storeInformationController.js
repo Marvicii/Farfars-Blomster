@@ -1,9 +1,35 @@
+/**
+ * Store Information Controller
+ *
+ * Manages store metadata including contact information, hours, images, and social media.
+ * Handles public store info retrieval and admin updates.
+ *
+ * Main Features:
+ * - Store contact info (phone, email, address)
+ * - Opening hours management
+ * - Store image uploads and updates
+ * - Social media links
+ * - Facebook posts integration
+ *
+ * API Endpoints:
+ * - GET /basic: Fetch basic store information
+ * - GET /social-medias: Fetch social media links
+ * - GET /facebook-posts: Fetch latest Facebook posts
+ * - PUT /: Update store information (admin)
+ * - POST /upload-store-image: Upload store image (admin)
+ */
+
 import express from "express";
 import multer from "multer";
 import path from "path";
 import { fileURLToPath } from "url";
 import fs from "fs";
-import { AppDataSource } from "../db/typeorm.js";
+import { repositories } from "../utils/repository.js";
+import {
+  isValidEmail,
+  isValidContent,
+  sanitizeHTML,
+} from "../utils/validation.js";
 import { authenticate } from "../middleware/authMiddleware.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -11,7 +37,14 @@ const __dirname = path.dirname(__filename);
 
 const router = express.Router();
 
-// Configure multer for file uploads
+// ============================================
+// Multer Configuration for Image Uploads
+// ============================================
+
+/**
+ * Multer storage configuration for store image uploads
+ * Stores images in uploads/img directory with standard naming
+ */
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     const uploadDir = path.join(__dirname, "../uploads/img");
@@ -43,32 +76,24 @@ const upload = multer({
   },
 });
 
-// Validate email format
-const isValidEmail = (email) => {
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  return emailRegex.test(email);
-};
+// ============================================
+// GET /basic
+// ============================================
 
-// Validate that content is not empty or just whitespace
-const isValidContent = (content) => {
-  return content && content.trim().length > 0;
-};
-
-// Simple HTML sanitization - strips all HTML tags
-const sanitizeHTML = (text) => {
-  if (!text) return text;
-  // Remove script tag content first, then remove all tags
-  return text
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
-    .replace(/<[^>]*>/g, "");
-};
-
-// get opening hours and store information
+/**
+ * Fetch basic public store information
+ *
+ * Returns:
+ * - Store name, description
+ * - Address and contact info
+ * - Opening hours
+ * - Store image URL
+ *
+ * Access: Public (no authentication required)
+ */
 router.get("/basic", async (req, res) => {
   try {
-    const storeInfo = await AppDataSource.getRepository(
-      "StoreInformation"
-    ).find({
+    const storeInfo = await repositories.StoreInformation().find({
       select: [
         "store_name",
         "description",
@@ -88,29 +113,90 @@ router.get("/basic", async (req, res) => {
   }
 });
 
-// social medias
+// ============================================
+// GET /social-medias
+// ============================================
+
+/**
+ * Fetch store social media links
+ *
+ * Returns object with available social media URLs:
+ * - facebook_url
+ * - instagram_url
+ * - tiktok_url
+ * - twitter_url
+ *
+ * Access: Public (no authentication required)
+ */
 router.get("/social-medias", async (req, res) => {
   try {
-    const socialMedias = await AppDataSource.getRepository(
-      "StoreInformation"
-    ).find({
-      select: ["facebook_url", "instagram_url"],
+    // Try to fetch with all columns, fallback if tiktok_url doesn't exist
+    let socialMedias;
+    try {
+      socialMedias = await repositories.StoreInformation().find({
+        select: ["facebook_url", "instagram_url", "tiktok_url", "twitter_url"],
+      });
+    } catch (err) {
+      // If tiktok_url column doesn't exist, fetch without it
+      console.warn(
+        "tiktok_url column may not exist, fetching without it:",
+        err.message
+      );
+      socialMedias = await repositories.StoreInformation().find({
+        select: ["facebook_url", "instagram_url", "twitter_url"],
+      });
+    }
+
+    // Filter out null/undefined values from each record
+    const filteredSocialMedias = socialMedias.map((item) => {
+      const filtered = {};
+      if (item.facebook_url) filtered.facebook_url = item.facebook_url;
+      if (item.instagram_url) filtered.instagram_url = item.instagram_url;
+      if (item.tiktok_url) filtered.tiktok_url = item.tiktok_url;
+      if (item.twitter_url) filtered.twitter_url = item.twitter_url;
+      return filtered;
     });
-    res.json(socialMedias);
+
+    res.json(filteredSocialMedias);
   } catch (err) {
     res.status(500).json({ error: "Failed to fetch social medias" });
   }
 });
 
-// Fetch last 2 Facebook posts
+// ============================================
+// GET /facebook-posts
+// ============================================
+
+/**
+ * Fetch latest Facebook posts
+ *
+ * Returns: Array of latest Facebook posts
+ * Access: Public (no authentication required)
+ */
 router.get("/facebook-posts", async (req, res) => {
   try {
     const FACEBOOK_PAGE_ID = "100094625834548";
     const FACEBOOK_ACCESS_TOKEN = process.env.FACEBOOK_ACCESS_TOKEN;
 
+    // If no token, return mock data for demo purposes
     if (!FACEBOOK_ACCESS_TOKEN) {
-      return res.status(500).json({
-        error: "Facebook access token not configured",
+      return res.json({
+        success: true,
+        posts: [
+          {
+            id: "mock_1",
+            message:
+              "🌸 Ny uges tilbud! Friske tulipaner i mange farver. Kom forbi butikken og se vores store udvalg af forårsblomster. Vi glæder os til at se jer!",
+            createdTime: new Date(
+              Date.now() - 2 * 24 * 60 * 60 * 1000
+            ).toISOString(), // 2 days ago
+            permaLink:
+              "https://www.facebook.com/profile.php?id=100094625834548",
+            picture:
+              "https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=800&h=600&fit=crop",
+            type: "photo",
+          },
+        ],
       });
     }
 
@@ -182,7 +268,7 @@ router.put(
           .json({ error: "At least one field must be provided" });
       }
 
-      const storeInfoRepo = AppDataSource.getRepository("StoreInformation");
+      const storeInfoRepo = repositories.StoreInformation();
       const storeInfo = await storeInfoRepo.find();
 
       if (!storeInfo || storeInfo.length === 0) {
@@ -292,11 +378,6 @@ router.post("/contact", async (req, res) => {
     // TODO: Send email notification to store admin
     // Example (when email service is set up):
     // await sendEmailNotification(email, sanitizedTitle, sanitizedContents);
-
-    console.log("✅ Contact form submission:", {
-      email,
-      title: sanitizedTitle,
-    });
 
     return res.status(200).json({
       message: "Din besked er modtaget. Vi vender tilbage snart!",

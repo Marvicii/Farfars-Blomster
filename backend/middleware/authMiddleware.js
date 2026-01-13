@@ -6,31 +6,22 @@
  */
 
 import jwt from "jsonwebtoken";
-import { AppDataSource } from "../db/typeorm.js";
-
-/**
- * getJwtSecret - Get JWT secret from environment
- * Read at request time (not import time) to pick up latest env changes
- */
-function getJwtSecret() {
-  return process.env.JWT_SECRET;
-}
+import { repositories } from "../utils/repository.js";
+import { sanitizeUser } from "../utils/userSanitizer.js";
+import { getJwtSecret } from "../utils/configManager.js";
 
 /**
  * extractToken - Get JWT token from request
  * Checks Authorization header first, then cookie
  */
 function extractToken(req) {
-  // Check Authorization header (Bearer <token>)
   const header = req.headers.authorization;
   if (header && header.startsWith("Bearer ")) {
-    return header.replace("Bearer ", ""); // Strip "Bearer " prefix
+    return header.replace("Bearer ", "");
   }
-  // Fall back to token in cookie
   if (req.cookies && req.cookies.token) {
     return req.cookies.token;
   }
-  // No token found
   return null;
 }
 
@@ -45,37 +36,23 @@ function extractToken(req) {
 export async function authenticate(req, res, next) {
   try {
     const JWT_SECRET = getJwtSecret();
-    if (!JWT_SECRET) {
-      return res.status(500).json({ error: "JWT_SECRET not configured" });
-    }
 
-    // Extract token from request
     const token = extractToken(req);
     if (!token) {
       return res.status(401).json({ error: "Not authenticated" });
     }
 
-    // Verify and decode token
     const payload = jwt.verify(token, JWT_SECRET);
 
-    // Look up user by UUID from token
-    const user = await AppDataSource.getRepository("User").findOneBy({
+    const user = await repositories.User().findOneBy({
       uuid: payload.sub,
     });
     if (!user) {
       return res.status(401).json({ error: "User not found" });
     }
 
-    // Attach sanitized user to request
-    req.user = {
-      id: user.id,
-      uuid: user.uuid,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-    };
-
-    next(); // Continue to route handler
+    req.user = sanitizeUser(user);
+    next();
   } catch (err) {
     return res.status(401).json({ error: "Invalid or expired token" });
   }
@@ -92,36 +69,20 @@ export async function authenticate(req, res, next) {
 export async function attachUser(req, res, next) {
   try {
     const JWT_SECRET = getJwtSecret();
-    if (!JWT_SECRET) {
-      req.user = null;
-      return next();
-    }
 
-    // Extract token if present
     const token = extractToken(req);
     if (!token) {
       req.user = null;
       return next();
     }
 
-    // Decode token and fetch user
     const payload = jwt.verify(token, JWT_SECRET);
-    const user = await AppDataSource.getRepository("User").findOneBy({
+    const user = await repositories.User().findOneBy({
       uuid: payload.sub,
     });
 
-    // Attach user if found, otherwise null
-    req.user = user
-      ? {
-          id: user.id,
-          uuid: user.uuid,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-        }
-      : null;
+    req.user = user ? sanitizeUser(user) : null;
   } catch (err) {
-    // Silently fail - don't break public routes
     req.user = null;
   }
   return next();
@@ -136,11 +97,11 @@ export async function attachUser(req, res, next) {
 export function requireRole(...roles) {
   return (req, res, next) => {
     if (!req.user) {
-      return res.status(401).json({ error: "Not authenticated" }); // Must be logged in
+      return res.status(401).json({ error: "Not authenticated" });
     }
     if (!roles.includes(req.user.role)) {
-      return res.status(403).json({ error: "Insufficient permissions" }); // Role not allowed
+      return res.status(403).json({ error: "Insufficient permissions" });
     }
-    next(); // Authorized, continue
+    next();
   };
 }

@@ -119,6 +119,9 @@ export const storeInformationAPI = {
 
   // Get basic store information
   getBasic: () => apiFetch(`/api/store-information/basic`),
+
+  // Get social media URLs
+  getSocialMedias: () => apiFetch(`/api/store-information/social-medias`),
 };
 
 // Export the base URL if needed elsewhere in the app

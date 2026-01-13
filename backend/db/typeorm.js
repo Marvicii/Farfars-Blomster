@@ -4,6 +4,7 @@ import { ProductSchema } from "../entities/Product.js"; // Products entity
 import { StoreInformationSchema } from "../entities/StoreInformation.js"; // Store info entity
 import { UserSchema } from "../entities/User.js"; // Worker accounts entity
 import { OrderSchema } from "../entities/Order.js"; // Orders entity
+import { NoteSchema } from "../entities/Note.js"; // Worker notes entity
 
 export const AppDataSource = new DataSource({
   type: "postgres",
@@ -12,7 +13,13 @@ export const AppDataSource = new DataSource({
   username: process.env.PGUSER || "postgres",
   password: process.env.PGPASSWORD || "NewPassword123!", // Use env password when provided
   database: process.env.PGDATABASE || "postgres",
-  entities: [ProductSchema, StoreInformationSchema, UserSchema, OrderSchema], // Register all schemas
+  entities: [
+    ProductSchema,
+    StoreInformationSchema,
+    UserSchema,
+    OrderSchema,
+    NoteSchema,
+  ], // Register all schemas
   synchronize: false,
   logging: true,
 });

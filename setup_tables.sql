@@ -31,7 +31,9 @@ CREATE TABLE orders(
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     delivery BOOLEAN DEFAULT FALSE,
     delivered_at TIMESTAMP NULL,
-    delivery_address TEXT
+    delivery_address TEXT,
+    customer_info JSONB,
+    delivery_status TEXT CHECK (delivery_status IN ('registered', 'todays_delivery', 'collected', 'delivered', 'cancelled')) DEFAULT 'registered'
 );
 
 CREATE TABLE store_info (
@@ -52,4 +54,12 @@ CREATE TABLE store_info (
     description TEXT,
     store_image_url TEXT,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE notes (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  content TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

@@ -11,7 +11,4 @@ module.exports = {
   ],
   coverageDirectory: "coverage",
   testTimeout: 10000,
-  moduleNameMapper: {
-    "^(\\.{1,2}/.*)\\.js$": "$1",
-  },
 };

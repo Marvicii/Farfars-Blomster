@@ -26,6 +26,7 @@ export default function Checkout() {
   // Checkout state
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [orderSuccess, setOrderSuccess] = useState(null);
 
   // Customer information
   const [email, setEmail] = useState("");
@@ -71,6 +72,18 @@ export default function Checkout() {
       }
     }
   }, []);
+
+  // Clear cart and localStorage after success page is rendered
+  useEffect(() => {
+    if (orderSuccess) {
+      // Use setTimeout to ensure success page renders first
+      const timeout = setTimeout(() => {
+        clearCart();
+        localStorage.removeItem("checkoutFormData");
+      }, 100);
+      return () => clearTimeout(timeout);
+    }
+  }, [orderSuccess]);
 
   // Format card number with spaces every 4 digits
   const handleCardNumberChange = (e) => {
@@ -136,25 +149,288 @@ export default function Checkout() {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
+        let errorData;
+        try {
+          errorData = await response.json();
+        } catch (parseErr) {
+          // Response is not JSON (likely HTML error page)
+          throw new Error(
+            `Server error: ${response.status} ${response.statusText}`
+          );
+        }
         throw new Error(errorData.error || "Failed to create order");
       }
 
       const data = await response.json();
 
-      // Clear cart and saved form data, then redirect
-      setTimeout(() => {
-        clearCart();
-        localStorage.removeItem("checkoutFormData");
-        router.push("/"); // Or to an order confirmation page
-      }, 1000);
+      // Clear cart and saved form data, then set success state
+      const orderData = {
+        items: cart,
+        totalPrice: totalPrice,
+        customer: {
+          email,
+          phoneNumber,
+          fornavn,
+          efternavn,
+        },
+        delivery: isDelivery
+          ? { deliveryDate, address, townName, postalCode }
+          : null,
+      };
+      setOrderSuccess(orderData);
     } catch (err) {
       console.error("Order submission error:", err);
       setError(err.message || "Kunne ikke gennemføre bestilling");
       setLoading(false);
+      // Scroll to top to show error message
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
+  // Show success page if order was submitted successfully
+  if (orderSuccess) {
+    return (
+      <>
+        <section id='success-container'>
+          <div className='success-content'>
+            <h1>Tak for din bestilling.</h1>
+            <p>
+              Vi har modtaget din ordre og vil sørge for{" "}
+              {orderSuccess.delivery
+                ? "den er klar til levering på den dag du har valgt"
+                : "din ordre er klar til afhentning"}
+              .
+            </p>
+
+            <h2>
+              Ordredetaljer <hr />
+            </h2>
+
+            <h3>Produkter:</h3>
+            {orderSuccess.items.map((item) => (
+              <div key={item.id} className='confirmation-item'>
+                <p>
+                  {item.quantity > 1 && `${item.quantity} x `}
+                  {item.name}
+                </p>
+                <span className='item-price'>
+                  {(item.price * item.quantity).toFixed(2)} kr
+                </span>
+              </div>
+            ))}
+            {orderSuccess.items.flatMap((item) =>
+              item.selectedAddOns
+                ? item.selectedAddOns.map((addon) => (
+                    <div key={addon.id} className='confirmation-addon'>
+                      <p>+ {addon.name}</p>
+                      <span className='addon-price'>
+                        {(addon.price * item.quantity).toFixed(2)} kr
+                      </span>
+                    </div>
+                  ))
+                : []
+            )}
+
+            <h3>
+              <hr />
+              Kundeoplysninger:
+            </h3>
+            <div className='confirmation-field'>
+              <span>Navn:</span>
+              <span>
+                {orderSuccess.customer.fornavn}{" "}
+                {orderSuccess.customer.efternavn}
+              </span>
+            </div>
+            <div className='confirmation-field'>
+              <span>Email:</span>
+              <span>{orderSuccess.customer.email}</span>
+            </div>
+            <div className='confirmation-field'>
+              <span>Telefon:</span>
+              <span>{orderSuccess.customer.phoneNumber}</span>
+            </div>
+
+            {orderSuccess.delivery && (
+              <>
+                <h3>
+                  <hr />
+                  Leveringsdetaljer:
+                </h3>
+                <div className='confirmation-field'>
+                  <span>Dato:</span>
+                  <span>{orderSuccess.delivery.deliveryDate}</span>
+                </div>
+                <div className='confirmation-field'>
+                  <span>Adresse:</span>
+                  <span>{orderSuccess.delivery.address}</span>
+                </div>
+                <div className='confirmation-field'>
+                  <span>By:</span>
+                  <span>{orderSuccess.delivery.townName}</span>
+                </div>
+                <div className='confirmation-field'>
+                  <span>Postnummer:</span>
+                  <span>{orderSuccess.delivery.postalCode}</span>
+                </div>
+              </>
+            )}
+
+            <div className='confirmation-total'>
+              <span>Samlet pris:</span>
+              <span className='total-price'>
+                {orderSuccess.totalPrice.toFixed(2)} kr
+              </span>
+            </div>
+          </div>
+
+          <button
+            className='btn-primary'
+            onClick={() => {
+              clearCart();
+              localStorage.removeItem("checkoutFormData");
+              router.push("/");
+            }}
+          >
+            Tilbage til forsiden
+          </button>
+          <button
+            className='btn-secondary'
+            onClick={() => {
+              clearCart();
+              localStorage.removeItem("checkoutFormData");
+              router.push("/products");
+            }}
+          >
+            Se mere produkter
+          </button>
+        </section>
+
+        <style jsx>{`
+          #success-container {
+            padding: 8rem 20vw 3rem 20vw;
+            background: ${backgroundColors.radiantBackground};
+            min-height: 80vh;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            align-items: center;
+            justify-content: center;
+          }
+
+          .success-content {
+            background: ${backgroundColors.LightBackground};
+            grid-column: span 2;
+            padding: 3rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            border-radius: 1rem;
+            width: 100%;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+          }
+
+          .success-content h1 {
+            font-size: ${text.headingSizes};
+
+            text-align: center;
+          }
+          .success-content h2 {
+            font-size: ${text.subheadingtext};
+            text-align: center;
+          }
+          .success-content h3 {
+            font-size: 1.25rem;
+            text-align: left;
+          }
+          .success-content hr {
+            border: 1px solid ${decorationColors.DarkDecoration};
+            margin: 0.5rem 0;
+            border-radius: 500px;
+          }
+
+          .success-content p {
+            text-align: center;
+            font-size: 1.1rem;
+          }
+
+          .confirmation-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+          }
+
+          .confirmation-item .item-price {
+            font-weight: 600;
+          }
+
+          .confirmation-addon {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0 0.5rem 1rem;
+            color: ${text.altTextColors};
+            font-size: 0.95rem;
+          }
+
+          .confirmation-addon .addon-price {
+            font-weight: 500;
+          }
+
+          .confirmation-field {
+            display: flex;
+            justify-content: space-between;
+            flex-direction: row;
+          }
+
+          .confirmation-field span:first-child {
+            font-weight: 600;
+            color: ${text.HeadingColor};
+          }
+
+          .confirmation-field span:last-child {
+            text-align: right;
+            flex: 1;
+            margin-left: 1rem;
+          }
+
+          .confirmation-total {
+            display: flex;
+            justify-content: space-between;
+            padding: 1rem 0;
+            border-top: 2px solid ${decorationColors.Primary};
+            margin-top: 1rem;
+            font-weight: 600;
+            font-size: 1.1rem;
+          }
+
+          .total-price {
+            color: ${decorationColors.Primary};
+          }
+
+          .btn-primary,
+          .btn-secondary {
+            padding: 0.75rem 2rem;
+            border: none;
+            border-radius: 500px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 250ms ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            background-color: ${interactable.btn_main};
+          }
+
+          .btn-primary:hover,
+          .btn-secondary:hover {
+            background: ${interactable.btn_hover};
+            color: ${text.altTextColors};
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+            transform: translateY(-2px) scale(1.05);
+          }
+        `}</style>
+      </>
+    );
+  }
   // Show message if cart is empty
   if (cart.length === 0) {
     return (
@@ -203,13 +479,11 @@ export default function Checkout() {
             font-size: ${text.headingSizes};
             margin: 0 0 1rem 0;
             font-weight: 600;
-            margin: 0;
           }
 
           .empty-state p {
             font-size: 1.1rem;
             margin: 0 0 2rem 0;
-            margin: 0;
           }
 
           .btn-primary {
@@ -238,276 +512,303 @@ export default function Checkout() {
 
   return (
     <>
-      <div className='checkoutContainer'>
+      <section id='checkoutContainer'>
+        <button onClick={() => router.push("/cart")} className='btn-ghost'>
+          <span className='back-icon' aria-hidden='true'>
+            &lt;
+          </span>
+          Tilbage til kurv
+        </button>
+
         <h1>Checkout</h1>
 
         {error && <div className='error'>{error}</div>}
 
-        <form className='checkoutContent' onSubmit={handleSubmitOrder}>
-          {/* Order Summary */}
-          <div className='orderSummary'>
-            <h2>Ordresamling</h2>
-            <div className='items'>
-              {cart.map((item) => {
-                const itemTotal = item.price * item.quantity;
-                const addOnsTotal =
-                  item.selectedAddOns?.reduce(
-                    (sum, addon) => sum + addon.price * item.quantity,
-                    0
-                  ) || 0;
-                const lineTotal = itemTotal + addOnsTotal;
+        {/* Order Summary */}
+        <aside className='orderSummary'>
+          <h2>
+            Ordresamling
+            <hr />
+          </h2>
+          <h3 className='centerHeading'>Produkter:</h3>
+          <div className='items'>
+            {cart.map((item) => {
+              const itemTotal = item.price * item.quantity;
+              const addOnsTotal =
+                item.selectedAddOns?.reduce(
+                  (sum, addon) => sum + addon.price * item.quantity,
+                  0
+                ) || 0;
+              const lineTotal = itemTotal + addOnsTotal;
 
-                return (
-                  <div key={item.id} className='item'>
-                    <div className='itemInfo'>
-                      <h3>{item.name}</h3>
-                      <p className='quantity'>Antal: {item.quantity}</p>
+              return (
+                <div key={item.id} className='item'>
+                  <div className='itemInfo'>
+                    <h3>
+                      {" "}
+                      {item.quantity > 1 && `${item.quantity} x `}
+                      {item.name}
+                    </h3>
+                    {item.quantity > 1 && (
                       <p className='price'>{item.price.toFixed(2)} kr hver</p>
-                      {item.selectedAddOns &&
-                        item.selectedAddOns.length > 0 && (
-                          <div className='addons'>
-                            <p className='addonsLabel'>Tilkøb:</p>
-                            <ul>
-                              {item.selectedAddOns.map((addon, idx) => (
-                                <li key={idx}>
-                                  {addon.name} - {addon.price.toFixed(2)} kr
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
-                      {item.customerNotes && (
-                        <p className='notes'>
-                          <strong>Bemærkning:</strong> {item.customerNotes}
-                        </p>
-                      )}
-                    </div>
-                    <div className='itemTotal'>{lineTotal.toFixed(2)} kr</div>
+                    )}
+                    {item.selectedAddOns && item.selectedAddOns.length > 0 && (
+                      <div className='addons'>
+                        <p className='addonsLabel'>Tilkøb:</p>
+                        <ul>
+                          {item.selectedAddOns.map((addon, idx) => (
+                            <li key={idx}>
+                              {addon.name} - {addon.price.toFixed(2)} kr
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {item.customerNotes && (
+                      <p className='notes'>
+                        <strong>Note:</strong> {item.customerNotes}
+                      </p>
+                    )}
                   </div>
+                  <div className='itemTotal'>{lineTotal.toFixed(2)} kr</div>
+                </div>
+              );
+            })}
+          </div>
+          <div className='total'>
+            <h3>Total</h3>
+            <span className='totalAmount'>{totalPrice.toFixed(2)} kr</span>
+          </div>
+          <hr />
+
+          {/* Personal Information Confirmation */}
+          <div className='personalInfoSection'>
+            <h3 className='centerHeading'>Dine oplysninger</h3>
+            <p className='personInfo'>
+              <span className='label'>Email:</span>
+              <span className='value'>{email}</span>
+            </p>
+            <p className='personInfo'>
+              <span className='label'>Telefon:</span>
+              <span className='value'>{phoneNumber}</span>
+            </p>
+            <p className='personInfo'>
+              {" "}
+              <span className='label'>Navn:</span>
+              <span className='value'>
+                {fornavn} {efternavn}
+              </span>
+            </p>
+            <p className='personInfo'>
+              <span className='label'>Leveringsdato:</span>
+              <span className='value'>
+                {new Date(deliveryDate).toLocaleDateString("da-DK")}
+              </span>
+            </p>
+            {isDelivery && (
+              <>
+                <p className='personInfo'>
+                  {" "}
+                  <span className='label'>Adresse:</span>
+                  <span className='value'>{address}</span>
+                </p>
+                <p className='personInfo'>
+                  {" "}
+                  <span className='label'>By:</span>
+                  <span className='value'>
+                    {townName} {postalCode}
+                  </span>
+                </p>
+              </>
+            )}
+            {!isDelivery && (
+              <p className='personInfo'>
+                <span className='label'>Levering:</span>
+                <span className='value'>Afhentning</span>
+              </p>
+            )}
+            <button
+              type='button'
+              className='editBtn'
+              onClick={() => {
+                const formData = {
+                  email,
+                  phoneNumber,
+                  fornavn,
+                  efternavn,
+                  deliveryDate,
+                  isDelivery,
+                  address,
+                  townName,
+                  postalCode,
+                };
+                localStorage.setItem(
+                  "checkoutFormData",
+                  JSON.stringify(formData)
                 );
-              })}
-            </div>
-            <div className='divider' />
-            <div className='total'>
-              <h3>Total</h3>
-              <span className='totalAmount'>{totalPrice.toFixed(2)} kr</span>
-            </div>
+                router.push("/cart");
+              }}
+            >
+              Rediger oplysninger
+            </button>
           </div>
+        </aside>
 
-          {/* Checkout Form */}
-          <div className='checkoutForm'>
-            {/* Personal Information Confirmation */}
-            <fieldset className='formSection'>
-              <legend>Dine oplysninger</legend>
-              <div className='confirmationDisplay'>
-                <div className='confirmRow'>
-                  <span className='label'>Email:</span>
-                  <span className='value'>{email}</span>
-                </div>
-                <div className='confirmRow'>
-                  <span className='label'>Telefon:</span>
-                  <span className='value'>{phoneNumber}</span>
-                </div>
-                <div className='confirmRow'>
-                  <span className='label'>Navn:</span>
-                  <span className='value'>
-                    {fornavn} {efternavn}
-                  </span>
-                </div>
-                <div className='confirmRow'>
-                  <span className='label'>Leveringsdato:</span>
-                  <span className='value'>
-                    {new Date(deliveryDate).toLocaleDateString("da-DK")}
-                  </span>
-                </div>
-                {isDelivery && (
-                  <>
-                    <div className='confirmRow'>
-                      <span className='label'>Adresse:</span>
-                      <span className='value'>{address}</span>
-                    </div>
-                    <div className='confirmRow'>
-                      <span className='label'>By:</span>
-                      <span className='value'>
-                        {townName} {postalCode}
-                      </span>
-                    </div>
-                  </>
-                )}
-                {!isDelivery && (
-                  <div className='confirmRow'>
-                    <span className='label'>Levering:</span>
-                    <span className='value'>Afhentning</span>
-                  </div>
-                )}
-              </div>
-              <button
-                type='button'
-                className='editBtn'
-                onClick={() => {
-                  const formData = {
-                    email,
-                    phoneNumber,
-                    fornavn,
-                    efternavn,
-                    deliveryDate,
-                    isDelivery,
-                    address,
-                    townName,
-                    postalCode,
-                  };
-                  localStorage.setItem(
-                    "checkoutFormData",
-                    JSON.stringify(formData)
-                  );
-                  router.push("/cart");
-                }}
-              >
-                Rediger oplysninger
-              </button>
-            </fieldset>
-
-            {/* Payment Information */}
-            <fieldset className='formSection'>
-              <legend>Betalingsoplysninger</legend>
+        {/* Checkout Form - Payment Only */}
+        <form className='checkoutForm' onSubmit={handleSubmitOrder}>
+          {/* Payment Information */}
+          <fieldset className='formSection'>
+            <legend>Betalingsoplysninger</legend>
+            <div className='formGroup'>
+              <label htmlFor='cardholderName'>Kortholders navn *</label>
+              <input
+                id='cardholderName'
+                type='text'
+                value={cardholderName}
+                onChange={(e) => setCardholderName(e.target.value)}
+                placeholder='Anders Jensen'
+                required
+              />
+            </div>
+            <div className='formGroup'>
+              <label htmlFor='cardNumber'>Kortnummer *</label>
+              <input
+                id='cardNumber'
+                type='text'
+                value={cardNumber}
+                onChange={handleCardNumberChange}
+                placeholder='1234 5678 9012 3456'
+                maxLength='19'
+                required
+              />
+            </div>
+            <div className='formRow'>
               <div className='formGroup'>
-                <label htmlFor='cardholderName'>Kortholders navn *</label>
+                <label htmlFor='expiryDate'>Udløbsdato *</label>
                 <input
-                  id='cardholderName'
+                  id='expiryDate'
                   type='text'
-                  value={cardholderName}
-                  onChange={(e) => setCardholderName(e.target.value)}
-                  placeholder='Anders Jensen'
+                  value={expiryDate}
+                  onChange={handleExpiryChange}
+                  placeholder='MM/ÅÅ'
+                  maxLength='5'
                   required
                 />
               </div>
               <div className='formGroup'>
-                <label htmlFor='cardNumber'>Kortnummer *</label>
+                <label htmlFor='cvv'>CVV *</label>
                 <input
-                  id='cardNumber'
+                  id='cvv'
                   type='text'
-                  value={cardNumber}
-                  onChange={handleCardNumberChange}
-                  placeholder='1234 5678 9012 3456'
-                  maxLength='19'
+                  value={cvv}
+                  onChange={handleCvvChange}
+                  placeholder='123'
+                  maxLength='4'
                   required
                 />
               </div>
-              <div className='formRow'>
-                <div className='formGroup'>
-                  <label htmlFor='expiryDate'>Udløbsdato *</label>
-                  <input
-                    id='expiryDate'
-                    type='text'
-                    value={expiryDate}
-                    onChange={handleExpiryChange}
-                    placeholder='MM/ÅÅ'
-                    maxLength='5'
-                    required
-                  />
-                </div>
-                <div className='formGroup'>
-                  <label htmlFor='cvv'>CVV *</label>
-                  <input
-                    id='cvv'
-                    type='text'
-                    value={cvv}
-                    onChange={handleCvvChange}
-                    placeholder='123'
-                    maxLength='4'
-                    required
-                  />
-                </div>
-              </div>
-            </fieldset>
-
-            {/* Action Buttons */}
-            <div className='buttonGroup'>
-              <button
-                type='button'
-                className='btnSecondary'
-                onClick={() => {
-                  // Save current form data before navigating back
-                  const formData = {
-                    email,
-                    phoneNumber,
-                    fornavn,
-                    efternavn,
-                    deliveryDate,
-                    isDelivery,
-                    address,
-                    townName,
-                    postalCode,
-                  };
-                  localStorage.setItem(
-                    "checkoutFormData",
-                    JSON.stringify(formData)
-                  );
-                  router.push("/cart");
-                }}
-              >
-                Tilbage til kurv
-              </button>
-              <button type='submit' className='btnPrimary' disabled={loading}>
-                {loading ? "Behandler..." : "Gennemfør køb"}
-              </button>
             </div>
-          </div>
+          </fieldset>
+
+          {/* Action Buttons */}
+          <button
+            type='submit'
+            className='btnPrimary'
+            disabled={
+              loading || !cardholderName || !cardNumber || !expiryDate || !cvv
+            }
+          >
+            {loading ? "Behandler..." : "Gennemfør køb"}
+          </button>
         </form>
-      </div>
+      </section>
 
       <style jsx>{`
-        .checkoutContainer {
-          max-width: 1400px;
+        .btn-ghost {
+          position: fixed;
+          top: 7rem;
+          left: 2rem;
+          z-index: 100;
+          background: ${errorColors.errorBackground};
+          border: 2px solid ${errorColors.errorBackground};
+          font-weight: 700;
+          padding: 0.5rem 1.2rem;
+          margin-bottom: 0;
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+          cursor: pointer;
+          border-radius: 500px;
+          transition: all 250ms ease;
+          color: ${text.textColors};
+          font-size: 0.95rem;
+        }
+
+        .btn-ghost:hover {
+          background: ${errorColors.errorHover};
+          border-color: ${errorColors.errorHover};
+          color: ${text.textColors};
+          box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+          transform: translateY(-2px) scale(1.05);
+        }
+
+        .back-icon {
+          font-size: 1.1rem;
+          line-height: 1;
+          margin-right: 0.15rem;
+        }
+
+        #checkoutContainer {
           margin: 0 auto;
-          padding: 3rem 7vw;
+          padding: 10rem 7vw 2rem 7vw;
+          gap: 3rem;
+          display: grid;
+          grid-template-columns: 2fr 1.2fr;
           background: ${backgroundColors.MidBackground};
           min-height: 80vh;
         }
 
-        .checkoutContainer h1 {
+        #checkoutContainer h1 {
+          grid-column: 1 / span 2;
           text-align: center;
-          margin-bottom: 3rem;
           font-size: ${text.headingSizes};
           color: ${text.textColors};
           font-weight: 600;
         }
-
-        .checkoutContent {
-          display: grid;
-          grid-template-columns: 1fr 1.2fr;
-          gap: 2rem;
-        }
-
         /* Order Summary Styles */
         .orderSummary {
           background: ${backgroundColors.LightBackground};
+          display: flex;
+          flex-direction: column;
+          gap: 1rem;
           padding: 2rem;
           border-radius: 1rem;
           box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
           height: fit-content;
-          position: sticky;
-          top: 2rem;
         }
 
         .orderSummary h2 {
-          margin: 0 0 1.5rem 0;
           font-size: 1.5rem;
           color: ${text.textColors};
           border-bottom: 2px solid ${decorationColors.mainAccent};
-          padding-bottom: 1rem;
+          padding-bottom: 0.5rem;
         }
-
-        .items {
-          margin-bottom: 1.5rem;
+        .orderSummary hr {
+          margin: 0.5rem 0;
+          border: 1px solid ${decorationColors.DarkDecoration};
+          border-radius: 1rem;
+        }
+        .centerHeading {
+          text-align: center;
+          font-size: 1.25rem;
+          margin: 0;
+          padding: 0;
         }
 
         .item {
           display: flex;
           justify-content: space-between;
           align-items: flex-start;
-          padding: 1.25rem 0;
-          border-bottom: 1px solid ${decorationColors.dividerColor};
+          padding: 1rem 0;
+          border-bottom: 2px solid ${decorationColors.LightSecDecoration};
         }
 
         .item:last-child {
@@ -533,12 +834,8 @@ export default function Checkout() {
           opacity: 0.8;
         }
 
-        .addons {
-          margin-top: 0.75rem;
-        }
-
         .addonsLabel {
-          margin: 0 0 0.25rem 0;
+          margin: 0 0 0 0.25rem;
           font-size: 0.85rem;
           color: ${text.textColors};
           font-weight: 600;
@@ -560,11 +857,12 @@ export default function Checkout() {
         .notes {
           margin-top: 0.75rem;
           font-size: 0.85rem;
+          font-style: italic;
           color: ${text.textColors};
           background: ${backgroundColors.MidBackground};
           padding: 0.5rem 0.75rem;
-          border-radius: 0.5rem;
-          border-left: 3px solid ${interactable.btn_main};
+          width: 100%;
+          border-radius: 0.25rem;
         }
 
         .notes strong {
@@ -579,16 +877,11 @@ export default function Checkout() {
           color: ${text.textColors};
         }
 
-        .divider {
-          border-top: 2px solid ${decorationColors.dividerColor};
-          margin: 1.5rem 0;
-        }
-
         .total {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          padding: 1rem 0;
+          padding: 0;
         }
 
         .total h3 {
@@ -601,21 +894,45 @@ export default function Checkout() {
         .totalAmount {
           font-size: 1.75rem;
           font-weight: 700;
-          color: ${interactable.btn_main};
+          color: ${text.textColors};
+          border-bottom: 2px solid ${text.textColors};
+        }
+
+        .personalInfoSection {
+          display: flex;
+          flex-direction: column;
+          gap: 1rem;
+        }
+        .personInfo {
+          display: flex;
+          justify-content: space-between;
+          flex-direction: row;
+          font-size: 1rem;
+          color: ${text.textColors};
+        }
+        .personInfo .label {
+          font-weight: 600;
         }
 
         /* Form Styles */
         .checkoutForm {
+          display: flex;
+          flex-direction: column;
+          gap: 1rem;
           background: ${backgroundColors.LightBackground};
           padding: 2rem;
           border-radius: 1rem;
           box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+          position: sticky;
+          top: 15vh;
+          height: fit-content;
+          max-height: calc(100vh - 15vh - 2rem);
+          overflow-y: auto;
         }
 
         .formSection {
           border: none;
           padding: 0;
-          margin: 0 0 2rem 0;
         }
 
         .formSection legend {
@@ -623,7 +940,7 @@ export default function Checkout() {
           font-weight: 600;
           color: ${text.textColors};
           padding: 0 0 1rem 0;
-          margin-bottom: 1rem;
+          text-align: center;
           border-bottom: 2px solid ${decorationColors.dividerColor};
           width: 100%;
         }
@@ -646,26 +963,18 @@ export default function Checkout() {
         .formGroup input[type="number"] {
           width: 100%;
           padding: 0.75rem 1rem;
-          border: 2px solid ${decorationColors.dividerColor};
+          border: 2px solid ${interactable.btn_main};
           border-radius: 0.5rem;
           font-size: 1rem;
           color: ${text.textColors};
-          background: ${backgroundColors.DarkBackground};
+          background: ${backgroundColors.actuallyWhite};
           transition: all 250ms ease;
         }
 
         .formGroup input:focus {
           outline: none;
-          border-color: ${interactable.btn_main};
+          border-color: ${interactable.btn_hover};
           box-shadow: 0 0 0 3px rgba(209, 140, 250, 0.1);
-        }
-
-        .confirmationDisplay {
-          background: ${backgroundColors.DarkBackground};
-          padding: 1.5rem;
-          border-radius: 0.75rem;
-          margin-bottom: 1.5rem;
-          border-left: 4px solid ${interactable.btn_main};
         }
 
         .confirmRow {
@@ -695,13 +1004,13 @@ export default function Checkout() {
         }
 
         .editBtn {
-          width: 100%;
-          padding: 0.75rem 1rem;
-          background: ${backgroundColors.MidBackground};
+          width: fit-content;
+          margin: 0 auto;
+          padding: 1rem 2rem;
+          background: ${interactable.btn_main};
           color: ${text.textColors};
-          border: 2px solid ${decorationColors.dividerColor};
-          border-radius: 0.5rem;
-          font-size: 0.9rem;
+          border: none;
+          border-radius: 5000px;
           font-weight: 600;
           cursor: pointer;
           transition: all 250ms ease;
@@ -709,9 +1018,9 @@ export default function Checkout() {
         }
 
         .editBtn:hover {
-          border-color: ${interactable.btn_main};
-          background: ${backgroundColors.LightBackground};
-          color: ${interactable.btn_main};
+          background: ${interactable.btn_hover};
+          color: ${text.altTextColors};
+          transform: translateY(-2px) scale(1.05);
         }
 
         .dateInputWrapper {
@@ -824,18 +1133,7 @@ export default function Checkout() {
           color: ${text.altTextColors};
         }
 
-        /* Button Styles */
-        .buttonGroup {
-          display: flex;
-          gap: 1rem;
-          margin-top: 2rem;
-          padding-top: 2rem;
-          border-top: 2px solid ${decorationColors.dividerColor};
-        }
-
-        .btnSecondary,
         .btnPrimary {
-          flex: 1;
           padding: 1rem 2rem;
           border: none;
           border-radius: 500px;
@@ -844,23 +1142,9 @@ export default function Checkout() {
           cursor: pointer;
           transition: all 250ms ease;
           box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-        }
-
-        .btnSecondary {
-          background: ${backgroundColors.MidBackground};
-          color: ${text.textColors};
-          border: 2px solid ${decorationColors.dividerColor};
-        }
-
-        .btnSecondary:hover {
-          background: ${backgroundColors.DarkBackground};
-          transform: translateY(-2px);
-          box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
-        }
-
-        .btnPrimary {
           background: ${interactable.btn_main};
           color: ${text.textColors};
+          margin: 0 auto;
         }
 
         .btnPrimary:hover:not(:disabled) {
@@ -877,46 +1161,44 @@ export default function Checkout() {
 
         /* Error Message */
         .error {
-          background: ${errorColors.LightErrorBackground};
-          color: ${errorColors.ErrorText};
+          background: ${errorColors.errorBackground};
+          height: fit-content;
+          grid-column: 1 / span 2;
+          text-align: center;
           padding: 1rem;
-          border-radius: 0.5rem;
-          margin-bottom: 1.5rem;
-          border-left: 4px solid ${errorColors.ErrorText};
+          border-radius: 0.25rem;
           font-weight: 500;
+          animation: fadeIn 300ms ease forwards;
+          overflow: hidden;
+          max-height: 100%;
         }
 
-        /* Responsive */
-        @media (max-width: 968px) {
-          .checkoutContent {
+        /* Tablet: min-width 641px and max-width 1007px */
+        @media (min-width: 641px) and (max-width: 1007px) {
+          #checkoutContainer {
+            padding: 10rem 5vw 2rem 5vw;
             grid-template-columns: 1fr;
           }
 
-          .orderSummary {
-            position: static;
+          #checkoutContainer h1 {
+            grid-column: 1 / span 1;
           }
-
-          .checkoutContainer {
-            padding: 2rem 4vw;
+          .error {
+            grid-column: 1 / span 1;
           }
         }
-
-        @media (max-width: 600px) {
-          .formRow {
+        /* Mobile: max-width 640px */
+        @media (max-width: 640px) {
+          #checkoutContainer {
+            padding: 10rem 5vw 2rem 5vw;
             grid-template-columns: 1fr;
           }
 
-          .buttonGroup {
-            flex-direction: column;
+          #checkoutContainer h1 {
+            grid-column: 1 / span 1;
           }
-
-          .checkoutContainer {
-            padding: 1.5rem 3vw;
-          }
-
-          .orderSummary,
-          .checkoutForm {
-            padding: 1.5rem;
+          .error {
+            grid-column: 1 / span 1;
           }
         }
       `}</style>

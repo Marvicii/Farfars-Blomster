@@ -1,22 +1,58 @@
+/**
+ * Payment Controller
+ *
+ * Handles Stripe payment processing and checkout workflows.
+ * Manages checkout session creation, verification, and order creation.
+ *
+ * Main Features:
+ * - Create Stripe checkout sessions with cart items
+ * - Verify payment sessions and create orders
+ * - Handle webhooks for payment events
+ * - Mock mode for local development (when Stripe not configured)
+ *
+ * API Endpoints:
+ * - POST /create-checkout-session: Create Stripe checkout
+ * - POST /verify-session: Verify payment and create order
+ * - POST /webhook: Handle Stripe webhook events
+ */
+
 import express from "express";
 import Stripe from "stripe";
-import { AppDataSource } from "../db/typeorm.js";
+import { repositories } from "../utils/repository.js";
+import { isStripeConfigured, getFrontendUrl } from "../utils/configManager.js";
 import { authenticate } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-// Check if Stripe is configured
-const STRIPE_KEY = process.env.STRIPE_SECRET_KEY;
-const STRIPE_CONFIGURED =
-  STRIPE_KEY && STRIPE_KEY !== "sk_test_your_stripe_secret_key_here";
-const stripe = STRIPE_CONFIGURED ? new Stripe(STRIPE_KEY) : null;
-const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:3000";
+// ============================================
+// Stripe Configuration
+// ============================================
 
-// Create checkout session
+const STRIPE_KEY = process.env.STRIPE_SECRET_KEY;
+const stripe = isStripeConfigured() ? new Stripe(STRIPE_KEY) : null;
+const FRONTEND_URL = getFrontendUrl();
+
+// ============================================
+// POST /create-checkout-session
+// ============================================
+
+/**
+ * Create a Stripe checkout session
+ *
+ * Requires:
+ * - Authentication: User must be logged in
+ * - Request body: { cartItems: Array<{id, quantity}> }
+ *
+ * Returns:
+ * - url: Checkout URL to redirect user to Stripe
+ * - sessionId: Session ID for tracking
+ *
+ * Local dev mode: Returns mock checkout URL if Stripe not configured
+ */
 router.post("/create-checkout-session", authenticate, async (req, res) => {
   try {
     // Mock mode for local development
-    if (!STRIPE_CONFIGURED) {
+    if (!isStripeConfigured()) {
       console.log(
         "⚠️  Stripe not configured - returning mock checkout session"
       );
@@ -29,16 +65,17 @@ router.post("/create-checkout-session", authenticate, async (req, res) => {
     const { cartItems } = req.body;
     const userId = req.user.id;
 
-    // Validate cart items
+    // Validate cart items exist and are non-empty
     if (!cartItems || !Array.isArray(cartItems) || cartItems.length === 0) {
       return res.status(400).json({ error: "Cart is empty" });
     }
 
     // Fetch products to verify prices and calculate total
-    const productRepository = AppDataSource.getRepository("Product");
+    const productRepository = repositories.Product();
     const lineItems = [];
     let totalAmount = 0;
 
+    // Build Stripe line items from cart
     for (const item of cartItems) {
       const product = await productRepository.findOneBy({
         id: parseInt(item.id, 10),
@@ -93,7 +130,25 @@ router.post("/create-checkout-session", authenticate, async (req, res) => {
   }
 });
 
-// Verify session and create order
+// ============================================
+// POST /verify-session
+// ============================================
+
+/**
+ * Verify Stripe checkout session and create order
+ *
+ * Requires:
+ * - Authentication: User must be logged in
+ * - Request body: { sessionId: string }
+ *
+ * Process:
+ * 1. Retrieve session from Stripe
+ * 2. Verify payment status is "paid"
+ * 3. Extract cart items from metadata
+ * 4. Create order record in database
+ *
+ * Local dev mode: Returns mock success if Stripe not configured
+ */
 router.post("/verify-session", authenticate, async (req, res) => {
   try {
     const { sessionId } = req.body;
@@ -131,7 +186,7 @@ router.post("/verify-session", authenticate, async (req, res) => {
     }
 
     // Create order in database
-    const orderRepository = AppDataSource.getRepository("Order");
+    const orderRepository = repositories.Order();
     const order = orderRepository.create({
       user_id: userId,
       products: cartItems,
@@ -178,18 +233,15 @@ router.post(
       switch (event.type) {
         case "checkout.session.completed":
           const session = event.data.object;
-          console.log("Checkout completed:", session.id);
           // Additional processing if needed
           break;
 
         case "payment_intent.succeeded":
           const paymentIntent = event.data.object;
-          console.log("Payment succeeded:", paymentIntent.id);
           break;
 
         case "charge.refunded":
           const charge = event.data.object;
-          console.log("Charge refunded:", charge.id);
           break;
 
         default:
