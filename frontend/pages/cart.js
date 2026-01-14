@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/router";
 import { useCart } from "../context/CartContext";
 import CartItem from "../compontents/cartitem";
@@ -11,6 +11,7 @@ import {
 } from "../assets/styles/variables";
 
 // Main cart page - handles cart display, delivery options, and checkout navigation
+
 export default function CartPage() {
   const router = useRouter();
 
@@ -34,6 +35,8 @@ export default function CartPage() {
   const [address, setAddress] = useState("");
   const [townName, setTownName] = useState("");
   const [postalCode, setPostalCode] = useState("");
+  const [formError, setFormError] = useState("");
+  const errorRef = useRef(null);
 
   // Load saved form data from localStorage on mount
   useEffect(() => {
@@ -56,17 +59,89 @@ export default function CartPage() {
     }
   }, []);
 
+  // Validation functions
+  const validateEmail = (email) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
+
+  const validatePhoneNumber = (phone) => {
+    // Danish phone number: 8 digits, optionally with +45 prefix and spaces
+    const phoneRegex = /^(\+45\s?)?[2-9]\d{7}$/;
+    const cleanPhone = phone.replace(/\s/g, "");
+    return phoneRegex.test(cleanPhone);
+  };
+
+  const validateName = (name) => {
+    // Allow letters (including Danish), spaces, hyphens, apostrophes
+    const nameRegex = /^[a-zA-ZæøåÆØÅéèêëïîôöüûùúñçÉÈÊËÏÎÔÖÜÛÙÚÑÇ\s\-']+$/;
+    return name.length >= 2 && nameRegex.test(name);
+  };
+
   // Navigate to checkout page
+  const validateTownName = (town) => {
+    // Danish town names: only letters, spaces, hyphens, apostrophes, min 2 chars, no digits
+    const townRegex = /^[a-zA-ZæøåÆØÅéèêëïîôöüûùúñçÉÈÊËÏÎÔÖÜÛÙÚÑÇ\s\-']+$/;
+    return town.length >= 2 && townRegex.test(town);
+  };
+
   const handleCheckout = () => {
+    setFormError("");
     // Validate required fields
     if (!email || !phoneNumber || !fornavn || !efternavn || !deliveryDate) {
-      alert("Venligst udfyld alle påkrævede personlige oplysninger");
+      setFormError("Venligst udfyld alle påkrævede personlige oplysninger");
+      scrollToError();
+      return;
+    }
+
+    // Validate email format
+    if (!validateEmail(email)) {
+      setFormError("Venligst indtast en gyldig email-adresse");
+      scrollToError();
+      return;
+    }
+
+    // Validate phone number format
+    if (!validatePhoneNumber(phoneNumber)) {
+      setFormError("Venligst indtast et gyldigt dansk telefonnummer (8 cifre)");
+      scrollToError();
+      return;
+    }
+
+    // Validate first name
+    if (!validateName(fornavn)) {
+      setFormError("Venligst indtast et gyldigt fornavn (mindst 2 bogstaver)");
+      scrollToError();
+      return;
+    }
+
+    // Validate last name
+    if (!validateName(efternavn)) {
+      setFormError(
+        "Venligst indtast et gyldigt efternavn (mindst 2 bogstaver)"
+      );
+      scrollToError();
       return;
     }
 
     // Validate delivery address if delivery is selected
     if (isDelivery && (!address || !townName || !postalCode)) {
-      alert("Venligst udfyld alle leveringsadressefelt");
+      setFormError("Venligst udfyld alle leveringsadressefelt");
+      scrollToError();
+      return;
+    }
+
+    // Validate town name if delivery is selected
+    if (isDelivery && !validateTownName(townName)) {
+      setFormError("By må kun indeholde bogstaver, mellemrum og bindestreger");
+      scrollToError();
+      return;
+    }
+
+    // Validate postal code if delivery is selected
+    if (isDelivery && !/^\d{4}$/.test(postalCode)) {
+      setFormError("Venligst indtast et gyldigt 4-cifret postnummer");
+      scrollToError();
       return;
     }
 
@@ -84,6 +159,17 @@ export default function CartPage() {
     };
     localStorage.setItem("checkoutFormData", JSON.stringify(formData));
     router.push("/checkout");
+  };
+
+  // Scroll smoothly to error message
+  const scrollToError = () => {
+    setTimeout(() => {
+      if (errorRef.current) {
+        const top =
+          errorRef.current.getBoundingClientRect().top + window.scrollY;
+        window.scrollTo({ top, behavior: "smooth" });
+      }
+    }, 50);
   };
 
   // Empty cart state - show message if no items in cart
@@ -173,6 +259,11 @@ export default function CartPage() {
         {/* Cart Summary Section - displays totals and checkout options */}
         <div id='cart-summary'>
           <h1>Din kurv</h1>
+          {formError && (
+            <div ref={errorRef} className='form-error-message'>
+              {formError}
+            </div>
+          )}
           <form className='checkout-form'>
             {/* Personal Information Section */}
             <fieldset className='form-section'>
@@ -351,6 +442,28 @@ export default function CartPage() {
       </section>
 
       <style jsx>{`
+        .form-error-message {
+          background: ${errorColors.errorBackground};
+          padding: 0.75rem 1.25rem;
+          border-radius: 0.5rem;
+          margin: 0 auto 1.5rem auto;
+          font-weight: 600;
+          text-align: center;
+          font-size: 1.1rem;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+          max-width: 500px;
+          animation: fadeIn 0.3s;
+        }
+        @keyframes fadeIn {
+          from {
+            opacity: 0;
+            transform: translateY(-10px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
         #cart {
           padding: 0;
           display: grid;

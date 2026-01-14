@@ -693,7 +693,12 @@ export default function ProductDetail() {
           flex-direction: column;
           gap: 0.75rem;
         }
-
+        .tilkøb-section {
+          border: none;
+          padding: 0;
+          margin: 0;
+          width: 100%;
+        }
         .tilkøb-section legend {
           font-weight: 600;
           font-size: 1.25rem;
@@ -713,6 +718,10 @@ export default function ProductDetail() {
 
         .tilkøb-item:hover {
           background-color: ${backgroundColors.whiteBackground};
+          border: 2px solid ${interactable.btn_hover};
+        }
+        .tilkøb-item:has(input:checked) {
+          background-color: ${interactable.btn_main};
           border: 2px solid ${interactable.btn_hover};
         }
 

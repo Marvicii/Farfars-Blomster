@@ -80,14 +80,13 @@ export default function Dashboard() {
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const saved = await res.json();
+      setNotes("");
       setNotesSavedAt(saved.updated_at);
 
       // Auto-clear saved timestamp after 5 seconds
-      const timeout = setTimeout(() => {
+      setTimeout(() => {
         setNotesSavedAt(null);
       }, 5000);
-
-      return () => clearTimeout(timeout);
     } catch (err) {
       setNotesError(err.message || "Fejl ved gemning af noter");
     } finally {
@@ -329,29 +328,27 @@ export default function Dashboard() {
           ) : (
             <>
               <hr />
-              {orderStats.todayTotal > 0 && (
-                <div className='todayStatsSection'>
-                  <ul>
-                    <li>I dag i alt: {orderStats.todayTotal}</li>
-                    {orderStats.todayDeliveries > 0 && (
-                      <li>- Leveringer i dag: {orderStats.todayDeliveries}</li>
-                    )}
-                    {orderStats.todayPickups > 0 && (
-                      <li>- Afhentninger i dag: {orderStats.todayPickups}</li>
-                    )}
-                  </ul>
+              <div className='todayStatsSection'>
+                <ul>
+                  <b>Ordrer for idag: {orderStats.todayTotal}</b>
                   {orderStats.todayDeliveries > 0 && (
-                    <div className='deliveryAddressesSection'>
-                      <b>Leveringsadresser i dag:</b>
-                      <ul>
-                        {orderStats.todayDeliveryAddresses.map((addr, i) => (
-                          <li key={i}>{addr}</li>
-                        ))}
-                      </ul>
-                    </div>
+                    <li>- Leveringer i dag: {orderStats.todayDeliveries}</li>
                   )}
-                </div>
-              )}
+                  {orderStats.todayPickups > 0 && (
+                    <li>- Afhentninger i dag: {orderStats.todayPickups}</li>
+                  )}
+                </ul>
+                {orderStats.todayDeliveries > 0 && (
+                  <div className='deliveryAddressesSection'>
+                    <b>Leveringsadresser i dag:</b>
+                    <ul>
+                      {orderStats.todayDeliveryAddresses.map((addr, i) => (
+                        <li key={i}>{addr}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
               {Object.keys(orderStats.futureDeliveriesByDate).length > 0 && (
                 <div className='futureDeliveriesSection'>
                   <b>Kommende leveringer:</b>

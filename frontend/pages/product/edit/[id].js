@@ -624,7 +624,7 @@ export default function EditProduct() {
 
         <div className='full-row'>
           <div className='form-group'>
-            <label>Relaterede produkter</label>
+            <label>Produkter til tilkøb</label>
             <input
               type='text'
               placeholder='Søg efter produktnavn...'
@@ -950,6 +950,7 @@ export default function EditProduct() {
         }
         .checkbox-label,
         .product-checkbox {
+          cursor: pointer;
           display: flex;
           align-items: center;
           gap: 0.5rem;
@@ -1016,6 +1017,7 @@ export default function EditProduct() {
         }
         .checkbox-label label,
         .product-checkbox label {
+          cursor: pointer;
           display: flex;
           align-items: center;
           gap: 0.5rem;
@@ -1031,9 +1033,10 @@ export default function EditProduct() {
         .product-checkbox label:hover {
           border-color: ${interactable.btn_hover};
           box-shadow: 0 12px 20px rgba(0, 0, 0, 0.05);
-          background: ${backgroundColors.LightBackground};
+          background: ${interactable.btn_main};
         }
-        .checkbox-label label:has(input:checked) {
+        .checkbox-label label:has(input:checked),
+        .product-checkbox label:has(input:checked) {
           background: ${interactable.btn_hover};
           border-color: ${interactable.btn_hover};
           color: ${text.altTextColors};
@@ -1041,7 +1044,8 @@ export default function EditProduct() {
         .checkbox-label label:has(input:checked) span {
           color: ${text.altTextColors};
         }
-        .checkbox-label label:has(input:checked):hover {
+        .checkbox-label label:has(input:checked):hover,
+        .product-checkbox label:has(input:checked):hover {
           background: ${errorColors.errorBackground};
           border-color: ${errorColors.errorBackground};
           color: ${text.altTextColors};

@@ -375,6 +375,7 @@ export default function VoresUdvalg() {
           background: ${backgroundColors.radiantBackground};
           position: relative;
           gap: 2rem;
+          overflow: hidden;
         }
 
         .products-bg-svg {

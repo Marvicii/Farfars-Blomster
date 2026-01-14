@@ -28,6 +28,7 @@ export default function Card({
   id,
   isAdmin,
   href,
+  event,
   ...props
 }) {
   // INTRODUCTION CARD - Hero/featured content card
@@ -38,7 +39,11 @@ export default function Card({
           {imageHref && <img src={imageHref} alt={title} />}
           <h3>{title}</h3>
           <p>{mainText}</p>
-          <Button btnText={title} href={href || "/products"} {...props} />
+          <Button
+            btnText={'Se "' + event + '" udvalget' || "Se mere"}
+            href={href || "/products"}
+            {...props}
+          />
         </div>
         <style jsx>{`
           .introCardContainer {

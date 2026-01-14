@@ -28,18 +28,22 @@ export default function Home() {
   const eventCardInfo = {
     Bryllup: {
       title: "Det store ja.",
+      event: "bryllup",
       text: "Gør jeres særlige dag endnu mere smuk med blomster, der afspejler jeres kærlighed.",
     },
     Begravelse: {
       title: "Til den der gik bort.",
+      event: "begravelse",
       text: "Vi hjælper dig gennem den svære tid med omsorg og professionel håndtering.",
     },
     Jubilæum: {
       title: "År der skal fejres.",
+      event: "jubilæum",
       text: "Mark milepæle og særlige begivenheder med flotte blomster og gaver.",
     },
     "Tak for hjælpen": {
       title: "Tak skal du have.",
+      event: "tak for hjælpen",
       text: "Udtrykk din taknemmelighed med velvalgte blomster og gaver.",
     },
   };
@@ -241,6 +245,7 @@ export default function Home() {
                         `Se vores udvalg af blomster til ${card.event.toLowerCase()}`
                       }
                       imageHref={card.imageUrl}
+                      event={cardInfo?.event || card.event}
                       href={`/products?events=${encodeURIComponent(
                         card.event
                       )}`}

@@ -107,7 +107,12 @@ router.get("/event_names", async (req, res) => {
   try {
     const products = await repositories.Product().find();
     const allEvents = products.map((p) => p.events || []).flat();
-    const defaults = ["Bryllup", "Begravelse", "Jubilæum", "Tak for hjælpen"];
+    const defaults = [
+      "Bryllup",
+      "Begravelse/Bisættelse",
+      "Jubilæum",
+      "Tak for hjælpen",
+    ];
     const uniqueEvents = [...new Set([...defaults, ...allEvents])].sort();
     res.json(uniqueEvents);
   } catch (err) {
@@ -121,11 +126,17 @@ router.get("/event_names", async (req, res) => {
 // Get oldest product images for all default events in one call
 router.get("/events/oldest-images", async (req, res) => {
   try {
-    const defaults = ["Bryllup", "Begravelse", "Jubilæum", "Tak for hjælpen"];
+    const defaults = [
+      "Bryllup",
+      "Begravelse/Bisættelse",
+      "Jubilæum",
+      "Tak for hjælpen",
+    ];
     const products = await repositories.Product().find();
 
     console.log(`[DEBUG] Found ${products.length} products`);
     const result = {};
+    const usedProductIds = new Set(); // Track which products have been assigned
 
     for (const eventName of defaults) {
       // Filter products that have this event and have images
@@ -133,7 +144,8 @@ router.get("/events/oldest-images", async (req, res) => {
       const filtered = products.filter((p) => {
         const events = Array.isArray(p.events) ? p.events : [];
         const hasImage = p.thumbnail_url && p.thumbnail_url.length > 0;
-        return events.includes(eventName) && hasImage;
+        const notAlreadyUsed = !usedProductIds.has(p.id);
+        return events.includes(eventName) && hasImage && notAlreadyUsed;
       });
 
       if (filtered.length > 0) {
@@ -147,6 +159,11 @@ router.get("/events/oldest-images", async (req, res) => {
           name: oldestProduct.name,
           thumbnail_url: oldestProduct.thumbnail_url,
         };
+        // Mark this product as used so other events get different images
+        usedProductIds.add(oldestProduct.id);
+        console.log(
+          `[DEBUG] Assigned product ${oldestProduct.id} to event "${eventName}"`
+        );
       }
     }
 
@@ -159,41 +176,6 @@ router.get("/events/oldest-images", async (req, res) => {
     res
       .status(500)
       .json({ error: "Failed to fetch product images", details: err.message });
-  }
-});
-
-// Get oldest product image for a specific event
-router.get("/event/:eventName/oldest-image", async (req, res) => {
-  try {
-    const { eventName } = req.params;
-    const products = await repositories.Product().find();
-
-    // Filter products that have this event and have images
-    const filtered = products.filter((p) => {
-      const events = Array.isArray(p.events) ? p.events : [];
-      const hasImage = p.thumbnail_url && p.thumbnail_url.length > 0;
-      return events.includes(eventName) && hasImage;
-    });
-
-    if (filtered.length === 0) {
-      return res
-        .status(404)
-        .json({ error: "No products found for this event" });
-    }
-
-    // Sort by created_at ascending to get the oldest
-    filtered.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-
-    const oldestProduct = filtered[0];
-    res.json({
-      id: oldestProduct.id,
-      name: oldestProduct.name,
-      thumbnail_url: oldestProduct.thumbnail_url,
-      event: eventName,
-    });
-  } catch (err) {
-    console.error("Error fetching oldest product image:", err.message);
-    res.status(500).json({ error: "Failed to fetch product image" });
   }
 });
 
@@ -376,13 +358,20 @@ router.put(
 /**
  * DELETE /:id - Delete a product and associated images (admin only)
  * Requires: Authentication + admin role
+ *
+ * Cleanup:
+ * - Deletes associated images
+ * - Removes from other products' added_product (tilkøb) lists
+ *
  * Returns: Confirmation message
  */
 router.delete("/:id", authenticate, requireRole("admin"), async (req, res) => {
   try {
+    const productId = parseInt(req.params.id, 10);
     const productRepo = repositories.Product();
+
     const product = await productRepo.findOneBy({
-      id: parseInt(req.params.id, 10),
+      id: productId,
     });
 
     if (product) {
@@ -391,12 +380,31 @@ router.delete("/:id", authenticate, requireRole("admin"), async (req, res) => {
         ? product.image_urls
         : [];
       await deleteImages(images);
+
+      // Remove this product from other products' added_product (tilkøb) lists
+      const allProducts = await productRepo.find();
+      for (const otherProduct of allProducts) {
+        const addedProducts = Array.isArray(otherProduct.added_product)
+          ? otherProduct.added_product
+          : [];
+
+        if (addedProducts.includes(productId)) {
+          // Filter out the deleted product ID
+          otherProduct.added_product = addedProducts.filter(
+            (id) => id !== productId
+          );
+          await productRepo.save(otherProduct);
+          console.log(
+            `[CLEANUP] Removed deleted product ${productId} from product ${otherProduct.id}'s tilkøb list`
+          );
+        }
+      }
     }
 
     await productRepo.delete({
-      id: parseInt(req.params.id, 10),
+      id: productId,
     });
-    res.json({ message: "Product deleted" });
+    res.json({ message: "Product deleted successfully" });
   } catch (err) {
     console.error("Failed to delete product", err);
     res.status(500).json({ error: "Failed to delete product" });

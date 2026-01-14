@@ -113,8 +113,26 @@ export default function Checkout() {
 
   const handleSubmitOrder = async (e) => {
     e.preventDefault();
-    setLoading(true);
     setError(null);
+
+    // Validate payment information
+    const cleanCardNumber = cardNumber.replace(/\s/g, "");
+
+    // Card number validation - must be 16 digits
+    if (cleanCardNumber.length !== 16) {
+      setError("Kortnummer skal være 16 cifre");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    // CVV validation - must be exactly 3 digits
+    if (cvv.length !== 3) {
+      setError("CVV skal være præcis 3 cifre");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    setLoading(true);
 
     try {
       // Send order to backend
@@ -142,7 +160,7 @@ export default function Checkout() {
           paymentInfo: {
             cardholderName,
             // Don't send full card details in production
-            cardNumberLast4: cardNumber.slice(-4),
+            cardNumberLast4: cleanCardNumber.slice(-4),
             expiryDate,
           },
         }),
@@ -357,7 +375,6 @@ export default function Checkout() {
           .confirmation-item {
             display: flex;
             justify-content: space-between;
-            padding: 0.5rem 0;
           }
 
           .confirmation-item .item-price {
@@ -367,9 +384,9 @@ export default function Checkout() {
           .confirmation-addon {
             display: flex;
             justify-content: space-between;
-            padding: 0.5rem 0 0.5rem 1rem;
-            color: ${text.altTextColors};
+            font-style: italic;
             font-size: 0.95rem;
+            margin-top: -0.25rem;
           }
 
           .confirmation-addon .addon-price {

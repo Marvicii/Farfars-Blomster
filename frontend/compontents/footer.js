@@ -74,6 +74,8 @@ export default function Footer() {
   const phone = storeInfo?.phone || "";
   const email = storeInfo?.email || "";
   const address = storeInfo?.address || "";
+  const postalCode = storeInfo?.postal_code || storeInfo?.postalCode || "";
+  const city = storeInfo?.city || "";
   const openingHours =
     storeInfo?.opening_hours || storeInfo?.openingHours || "";
   const dayOrder = [
@@ -211,6 +213,8 @@ export default function Footer() {
                 <b>Adresse:</b>
                 <br />
                 {address || "—"}
+                <br />
+                {postalCode} {city}
               </a>
             </li>
           </ul>

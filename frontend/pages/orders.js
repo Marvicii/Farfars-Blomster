@@ -126,14 +126,20 @@ export default function Orders() {
         // Group orders by delivery date
         const grouped = groupOrdersByDate(data);
 
+        // Ensure today is always present even if no orders
+        const todayStr = formatLocalDate(new Date());
+        const dates = Object.keys(grouped);
+        if (!dates.includes(todayStr)) {
+          dates.push(todayStr);
+        }
+
         // Sort dates ascending (oldest/today first)
-        const dates = Object.keys(grouped).sort((a, b) => a.localeCompare(b));
+        dates.sort((a, b) => a.localeCompare(b));
 
         setOrdersByDate(grouped);
         setAvailableDates(dates);
 
         // Default to today if available, otherwise first date
-        const todayStr = formatLocalDate(new Date());
         const todayIndex = dates.indexOf(todayStr);
         setCurrentDateIndex(todayIndex >= 0 ? todayIndex : 0);
       } catch (err) {
@@ -193,6 +199,12 @@ export default function Orders() {
   }
 
   const currentDate = availableDates[currentDateIndex];
+  const todayStr = formatLocalDate(new Date());
+  const tomorrowStr = formatLocalDate(
+    new Date(Date.now() + 24 * 60 * 60 * 1000)
+  );
+  const isToday = currentDate === todayStr;
+  const isTomorrow = currentDate === tomorrowStr;
   const currentOrders = currentDate ? ordersByDate[currentDate] || [] : [];
 
   return (
@@ -228,15 +240,19 @@ export default function Orders() {
               </button>
 
               <h2 className='currentDate'>
-                {new Date(currentDate + "T00:00:00").toLocaleDateString(
-                  "da-DK",
-                  {
-                    weekday: "long",
-                    year: "numeric",
-                    month: "long",
-                    day: "numeric",
-                  }
-                )}
+                {isToday
+                  ? "I dag"
+                  : isTomorrow
+                  ? "I morgen"
+                  : new Date(currentDate + "T00:00:00").toLocaleDateString(
+                      "da-DK",
+                      {
+                        weekday: "long",
+                        year: "numeric",
+                        month: "long",
+                        day: "numeric",
+                      }
+                    )}
               </h2>
 
               <button
@@ -244,109 +260,114 @@ export default function Orders() {
                 disabled={currentDateIndex === availableDates.length - 1}
                 className='navButton olderButton'
               >
-                Ældre
+                Senere
                 <span className='material-symbols-outlined'>chevron_right</span>
               </button>
             </div>
 
-            <div className='ordersGrid'>
-              {currentOrders.map((order) => {
-                const customerInfo = order.customer_info || {};
-                const isDelivered = Boolean(order.delivered_at);
+            {currentOrders.length === 0 ? (
+              <p className='noOrders'>der er ingen ordrer for idag.</p>
+            ) : (
+              <div className='ordersGrid'>
+                {currentOrders.map((order) => {
+                  const customerInfo = order.customer_info || {};
+                  const isDelivered = Boolean(order.delivered_at);
 
-                // Parse products if they're stored as JSON string
-                let products = order.products;
-                if (typeof products === "string") {
-                  try {
-                    products = JSON.parse(products);
-                  } catch {
-                    products = [];
+                  // Parse products if they're stored as JSON string
+                  let products = order.products;
+                  if (typeof products === "string") {
+                    try {
+                      products = JSON.parse(products);
+                    } catch {
+                      products = [];
+                    }
                   }
-                }
 
-                return (
-                  <div
-                    key={order.id}
-                    className={`orderCard ${isDelivered ? "delivered" : ""}`}
-                  >
-                    <div className='orderHeader'>
-                      <span className='orderId'>
-                        #{String(order.id).padStart(8, "0")}
-                      </span>
-                      <span className='deliveryType'>
-                        {order.delivery ? "Levering" : "Afhentning"}
-                      </span>
-                    </div>
-                    <hr />
-                    <div className='customerInfo'>
-                      <h3>
-                        {customerInfo.firstName} {customerInfo.lastName}
-                      </h3>
-                      <p>{customerInfo.email}</p>
-                      <p>{customerInfo.phone}</p>
-                      {order.delivery && order.delivery_address && (
-                        <p className='address'>
-                          <span className='material-symbols-outlined'>
-                            location_on
-                          </span>
-                          {order.delivery_address}
-                        </p>
-                      )}
-                    </div>
-                    <hr />
-                    <div className='productsSection'>
-                      <h4>Produkter:</h4>
-                      <ul>
-                        {Array.isArray(products) &&
-                          products.map((product, idx) => (
-                            <li key={idx}>
-                              {product.quantity}x {product.name} -{" "}
-                              {product.price} kr
-                              {product.customerNotes && (
-                                <p className='productNote'>
-                                  <strong>Note:</strong> {product.customerNotes}
-                                </p>
-                              )}
-                              {Array.isArray(product.addOns) &&
-                                product.addOns.length > 0 && (
-                                  <ul className='addOns'>
-                                    {product.addOns.map((addOn, addIdx) => (
-                                      <li key={addIdx}>
-                                        + {addOn.name} ({addOn.price} kr)
-                                      </li>
-                                    ))}
-                                  </ul>
+                  return (
+                    <div
+                      key={order.id}
+                      className={`orderCard ${isDelivered ? "delivered" : ""}`}
+                    >
+                      <div className='orderHeader'>
+                        <span className='orderId'>
+                          #{String(order.id).padStart(8, "0")}
+                        </span>
+                        <span className='deliveryType'>
+                          {order.delivery ? "Levering" : "Afhentning"}
+                        </span>
+                      </div>
+                      <hr />
+                      <div className='customerInfo'>
+                        <h3>
+                          {customerInfo.firstName} {customerInfo.lastName}
+                        </h3>
+                        <p>{customerInfo.email}</p>
+                        <p>{customerInfo.phone}</p>
+                        {order.delivery && order.delivery_address && (
+                          <p className='address'>
+                            <span className='material-symbols-outlined'>
+                              location_on
+                            </span>
+                            {order.delivery_address}
+                          </p>
+                        )}
+                      </div>
+                      <hr />
+                      <div className='productsSection'>
+                        <h4>Produkter:</h4>
+                        <ul>
+                          {Array.isArray(products) &&
+                            products.map((product, idx) => (
+                              <li key={idx}>
+                                {product.quantity}x {product.name} -{" "}
+                                {product.price} kr
+                                {product.customerNotes && (
+                                  <p className='productNote'>
+                                    <strong>Note:</strong>{" "}
+                                    {product.customerNotes}
+                                  </p>
                                 )}
-                            </li>
-                          ))}
-                      </ul>
+                                {Array.isArray(product.addOns) &&
+                                  product.addOns.length > 0 && (
+                                    <ul className='addOns'>
+                                      {product.addOns.map((addOn, addIdx) => (
+                                        <li key={addIdx}>
+                                          + {addOn.name} ({addOn.price} kr)
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  )}
+                              </li>
+                            ))}
+                        </ul>
+                      </div>
+                      <hr />
+                      <div className='orderFooter'>
+                        <span className='total'>
+                          Total: {order.total_amount} kr
+                        </span>
+                        <button
+                          onClick={() =>
+                            toggleDeliveryStatus(order.id, isDelivered)
+                          }
+                          className={`statusButton ${
+                            isDelivered ? "delivered" : "pending"
+                          }`}
+                        >
+                          {isDelivered
+                            ? order.delivery
+                              ? "Marker som ikke leveret"
+                              : "Marker som ikke hentet"
+                            : order.delivery
+                            ? "Marker som leveret"
+                            : "Marker som hentet"}
+                        </button>
+                      </div>
                     </div>
-                    <hr />
-                    <div className='orderFooter'>
-                      <span className='total'>
-                        Total: {order.total_amount} kr
-                      </span>
-                      <button
-                        onClick={() =>
-                          toggleDeliveryStatus(order.id, isDelivered)
-                        }
-                        className={`statusButton ${
-                          isDelivered ? "delivered" : "pending"
-                        }`}
-                      >
-                        {isDelivered
-                          ? order.delivery
-                            ? "Marker som ikke leveret"
-                            : "Marker som ikke hentet"
-                          : order.delivery
-                          ? "Marker som leveret"
-                          : "Marker som hentet"}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </>
         )}
 
@@ -374,6 +395,7 @@ export default function Orders() {
         }
 
         .backLink {
+          position: absolute;
           display: flex;
           align-items: center;
           gap: 0.5rem;

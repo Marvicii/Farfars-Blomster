@@ -107,7 +107,7 @@ export default function NewProduct() {
   };
 
   const getFilteredProducts = () => {
-    const itemsPerPage = 5;
+    const itemsPerPage = 10;
     const filtered = productOptions.filter((p) =>
       p.name.toLowerCase().includes(productSearchTerm.toLowerCase())
     );
@@ -284,6 +284,7 @@ export default function NewProduct() {
         "added_product",
         JSON.stringify(createForm.added_product)
       );
+      formData.append("multiplePurchase", createForm.multiplePurchase);
 
       // Append image files
       imageFiles.forEach((file) => {
@@ -516,7 +517,7 @@ export default function NewProduct() {
 
         <div className='full-row'>
           <div className='form-group'>
-            <label>Relaterede produkter</label>
+            <label className='addon-label'>Produkter til tilkøb</label>
             <input
               type='text'
               placeholder='Søg efter produktnavn...'
@@ -525,14 +526,7 @@ export default function NewProduct() {
                 setProductSearchTerm(e.target.value);
                 setProductPage(1);
               }}
-              style={{
-                width: "100%",
-                padding: "0.65rem 0.9rem",
-                borderRadius: "0.6rem",
-                border: `2px solid ${interactable.btn_main}`,
-                fontSize: "1rem",
-                marginBottom: "0.5rem",
-              }}
+              className='product-search-input'
             />
             {(() => {
               const { paginatedProducts, totalPages, filteredCount } =
@@ -575,18 +569,7 @@ export default function NewProduct() {
                               setProductPage((p) => Math.max(1, p - 1))
                             }
                             disabled={productPage === 1}
-                            style={{
-                              padding: "0.5rem 1rem",
-                              borderRadius: "0.4rem",
-                              border: "none",
-                              background:
-                                productPage === 1
-                                  ? "#ccc"
-                                  : interactable.btn_main,
-                              color: "white",
-                              cursor: productPage === 1 ? "default" : "pointer",
-                              fontSize: "0.9rem",
-                            }}
+                            className='pagination-btn'
                           >
                             Forrige
                           </button>
@@ -601,21 +584,7 @@ export default function NewProduct() {
                               setProductPage((p) => Math.min(totalPages, p + 1))
                             }
                             disabled={productPage === totalPages}
-                            style={{
-                              padding: "0.5rem 1rem",
-                              borderRadius: "0.4rem",
-                              border: "none",
-                              background:
-                                productPage === totalPages
-                                  ? "#ccc"
-                                  : interactable.btn_main,
-                              color: "white",
-                              cursor:
-                                productPage === totalPages
-                                  ? "default"
-                                  : "pointer",
-                              fontSize: "0.9rem",
-                            }}
+                            className='pagination-btn'
                           >
                             Næste
                           </button>
@@ -710,6 +679,12 @@ export default function NewProduct() {
           margin: 0 auto;
           grid-column: 1 / -1;
         }
+        .addon-label {
+          text-align: center;
+          font-weight: 700;
+          margin-bottom: 0.5rem;
+          font-size: 1.25rem;
+        }
         .form-group {
           display: flex;
           flex-direction: column;
@@ -772,11 +747,25 @@ export default function NewProduct() {
         .price-row input {
           flex: 1;
         }
-        .checkbox-group,
-        .product-list {
+        .checkbox-group {
           display: flex;
           flex-direction: column;
           gap: 0.5rem;
+        }
+        .product-list {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 0.5rem;
+        }
+        @media (min-width: 641px) {
+          .product-list {
+            grid-template-columns: 1fr 1fr;
+          }
+        }
+        @media (min-width: 1008px) {
+          .product-list {
+            grid-template-columns: repeat(5, 1fr);
+          }
         }
         .checkbox-group.two-col {
           display: grid;
@@ -808,9 +797,11 @@ export default function NewProduct() {
           gap: 0.5rem;
           font-weight: normal;
           color: ${text.textColors};
+          cursor: pointer;
         }
         .checkbox-label label,
         .product-checkbox label {
+          cursor: pointer;
           display: flex;
           align-items: center;
           gap: 0.5rem;
@@ -825,10 +816,11 @@ export default function NewProduct() {
         .checkbox-label label:hover,
         .product-checkbox label:hover {
           border-color: ${interactable.btn_hover};
-          box-shadow: 0 12px 20px rgba(0, 0, 0, 0.05);
-          background: ${backgroundColors.LightBackground};
+          box-shadow: 0 12px 20px rgba(22, 6, 6, 0.05);
+          background: ${interactable.btn_main};
         }
-        .checkbox-label label:has(input:checked) {
+        .checkbox-label label:has(input:checked),
+        .product-checkbox label:has(input:checked) {
           background: ${interactable.btn_hover};
           border-color: ${interactable.btn_hover};
           color: ${text.altTextColors};
@@ -836,7 +828,8 @@ export default function NewProduct() {
         .checkbox-label label:has(input:checked) span {
           color: ${text.altTextColors};
         }
-        .checkbox-label label:has(input:checked):hover {
+        .checkbox-label label:has(input:checked):hover,
+        .product-checkbox label:has(input:checked):hover {
           background: ${errorColors.errorBackground};
           border-color: ${errorColors.errorBackground};
           color: ${text.altTextColors};
@@ -1034,6 +1027,34 @@ export default function NewProduct() {
         }
         .overlay .material-symbols-outlined {
           font-size: 1.6rem;
+        }
+        .product-search-input {
+          width: 100%;
+          padding: 0.65rem 0.9rem;
+          border-radius: 0.6rem;
+          border: 2px solid ${interactable.btn_main};
+          font-size: 1rem;
+          margin-bottom: 0.5rem;
+          transition: 250ms ease;
+        }
+        .product-search-input:focus {
+          border-color: ${interactable.btn_hover};
+        }
+        .pagination-btn {
+          padding: 0.5rem 1.25rem;
+          border-radius: 5000px;
+          border: none;
+          background: ${interactable.btn_main};
+          cursor: pointer;
+          font-size: 0.9rem;
+        }
+        .pagination-btn:disabled {
+          background: ${decorationColors.LightSecDecoration};
+          cursor: default;
+        }
+        .pagination-btn:hover:not(:disabled) {
+          background: ${interactable.btn_hover};
+          color: ${text.altTextColors};
         }
       `}</style>
     </section>
