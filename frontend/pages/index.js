@@ -31,9 +31,9 @@ export default function Home() {
       event: "bryllup",
       text: "Gør jeres særlige dag endnu mere smuk med blomster, der afspejler jeres kærlighed.",
     },
-    Begravelse: {
+    "Begravelse/Bisættelse": {
       title: "Til den der gik bort.",
-      event: "begravelse",
+      event: "begravelse/bisættelse",
       text: "Vi hjælper dig gennem den svære tid med omsorg og professionel håndtering.",
     },
     Jubilæum: {
@@ -81,7 +81,7 @@ export default function Home() {
         setLoadingCards(true);
         const defaultEvents = [
           "Bryllup",
-          "Begravelse",
+          "Begravelse/Bisættelse",
           "Jubilæum",
           "Tak for hjælpen",
         ];

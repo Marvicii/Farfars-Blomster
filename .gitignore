@@ -35,3 +35,6 @@ coverage/
 
 # Backend generated
 backend/uploads/
+backend/package-lock.json
+frontend/package-lock.json
+frontend/package-lock.json

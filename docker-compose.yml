@@ -45,7 +45,7 @@ services:
     volumes:
       - ./backend:/app
       - /app/node_modules
-    command: npm run dev
+    command: node server.js
 
   frontend:
     build:
